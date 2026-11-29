@@ -37,7 +37,11 @@ stored in a repo, which is why this is a poster rather than a player.
   along it, which is a thing you can print.
 - **Printable sizing rings.** A tape measure held by yourself in a mirror is how
   most people get their head size wrong, usually by pulling it tight. Print a
-  ring, try it on, read the number off it.
+  ring, try it on, read the number off it. A ring cut from the helmet tells you
+  how much room it leaves around the head at that height.
+- **Scale by axis.** A ring only knows about width and length, so when one comes
+  out tight you can widen and lengthen the helmet without moving the eye line
+  or the crown.
 - **Share a head as a link.** The measurements ride in the fragment, which a
   browser never sends to a server, because they are measurements of your body.
 

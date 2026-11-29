@@ -347,12 +347,16 @@ var TAU = Math.PI*2;
    changes against. Everything before it is in the repository history rather
    than pretended to be a release. Bump it when the tool changes, not when the
    page is merely redeployed. */
-var APP_VERSION = '0.8.3';
+var APP_VERSION = '0.9.0';
 
 /* Newest first. 0.1.0 is where versioning started rather than where the tool
    did, so it covers everything that existed by then in one entry instead of
    inventing releases that never happened. */
 var NOTES = [
+  ['0.9.0', [
+    'The helmet can be scaled in width, height and length separately, under Helmet. A test ring only tells you about the two directions around your head, so when one comes out tight the fix is usually to widen and lengthen the shell and leave the height, where the eye line and the crown gap live, alone. The three sliders work along your head rather than the helmet, so width stays width however the helmet is turned.',
+    'Fixed: a helmet ring was always compared against your tape measurement, whatever height it was sliced at. The tape is taken at the brow, so a ring higher up always looked far too small even when it fitted. It is compared against the head at its own height now, and says how much room there is around.'
+  ]],
   ['0.8.3', [
     'Help points at the issues and discussions boards. This has its own repo, so its own boards: a report that went to the Printery one was in the wrong place and nobody said so.'
   ]],
@@ -430,7 +434,11 @@ var S = {
          face:false, noseP:21, noseW:34, noseD:52, chinP:9, chinW:52, browP:5 },
   helm:{ src:'shell', pad:10, thick:4.5, cutY:-32, rise:34,
          px:0, py:0, pz:0, rx:0, ry:0, rz:0, scale:100, opacity:55, wire:false, show:true,
-         zup:false },
+         zup:false,
+         /* Per-axis scale on top of scale, in percent: width, height, length.
+            Ignored unless axes is on, so switching it off gets uniform back
+            without losing the numbers. */
+         axes:false, sx:100, sy:100, sz:100 },
   /* mode 'clear' is a helmet: you want a gap everywhere and any interference
      is a fault. mode 'seal' is a mask or respirator, where the whole point is
      light interference along a band, because that is a gasket being squashed,
@@ -1222,7 +1230,7 @@ var matLineA=new T.LineBasicMaterial({color:0x1f9e8a});
 var matLineB=new T.LineBasicMaterial({color:0xE8A317});
 
 var headMesh=null, helmetMesh=null, ringMesh=null, grid=null;
-var helmetGroup=new T.Group(); scene.add(helmetGroup);
+var helmetGroup=new T.Group(); helmetGroup.matrixAutoUpdate=false; scene.add(helmetGroup);
 var contours=new T.Group(); scene.add(contours);
 var headTris=null, helmTris=null, helmAccel=null, accelDirty=true;
 
@@ -1258,11 +1266,24 @@ function setHelmetGeometry(g, name){
   S.helm.src='file'; S.helm.fileName=name;
   markDirty();
 }
+/* The matrix is built by hand because three.js composes position, rotation
+   and scale in that order, which scales along the helmet's own axes. Per-axis
+   scale has to be along the head's axes instead, applied after the rotation,
+   or "width" turns into length the moment someone yaws a loaded STL by 90.
+   With axes off this is exactly what position/rotation/scale used to give. */
+function setHelmMatrix(px,py,pz){
+  var h=S.helm, s=h.scale/100, d=Math.PI/180;
+  var ax = h.axes ? [h.sx/100, h.sy/100, h.sz/100] : [1,1,1];
+  var m=new T.Matrix4().makeTranslation(px,py,pz)
+    .multiply(new T.Matrix4().makeScale(ax[0],ax[1],ax[2]))
+    .multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(h.rx*d, h.ry*d, h.rz*d)))
+    .multiply(new T.Matrix4().makeScale(s,s,s));
+  helmetGroup.matrix.copy(m);
+  helmetGroup.matrixWorldNeedsUpdate=true;
+}
 function applyHelmTransform(){
   var h=S.helm;
-  helmetGroup.position.set(h.px,h.py,h.pz);
-  helmetGroup.rotation.set(h.rx*Math.PI/180, h.ry*Math.PI/180, h.rz*Math.PI/180);
-  var s=h.scale/100; helmetGroup.scale.set(s,s,s);
+  setHelmMatrix(h.px,h.py,h.pz);
   helmetGroup.visible=h.show;
   matHelm.opacity=h.opacity/100; matHelm.transparent=h.opacity<99;
   matHelm.depthWrite=h.opacity>=99;
@@ -1534,9 +1555,18 @@ function ringContour(){
   var pick = S.ring.loop>=0 && S.ring.loop<loops.length ? S.ring.loop : pickLoop(loops, S.ring.src==='head'?'outer':'inner');
   var L = loopCCW(simplifyLoop(loops[pick], 0.6));
   if(S.ring.extra>0) L = offsetLoop(L, -S.ring.extra);
-  ringInfo={perim:loopPerim(L), loops:loops.length, pick:pick};
+  ringInfo={perim:loopPerim(L), loops:loops.length, pick:pick, head:headGirthAt(S.ring.y)};
   renderRingReadout();
   return L;
+}
+/* The head as drawn, hair allowance included, around at one height. This is
+   what a helmet ring has to clear there. The tape measurement only describes
+   the brow, so comparing a ring at any other height against it says nothing. */
+function headGirthAt(y){
+  if(!headTris) return 0;
+  var loops=chainLoops(sliceTris(headTris, 1, y));
+  if(!loops.length) return 0;
+  return loopPerim(loops[pickLoop(loops,'outer')]);
 }
 function buildRing(preview){
   var L=ringContour();
@@ -1974,6 +2004,17 @@ function buildUI(){
   addSlider(b,{label:'Yaw',unit:'°',min:-180,max:180,step:0.5,get:function(){return S.helm.ry;},set:function(v){S.helm.ry=v;},on:onHelm});
   addSlider(b,{label:'Roll',unit:'°',min:-60,max:60,step:0.5,get:function(){return S.helm.rz;},set:function(v){S.helm.rz=v;},on:onHelm});
   addSlider(b,{label:'Scale',unit:'%',min:20,max:400,step:0.5,get:function(){return S.helm.scale;},set:function(v){S.helm.scale=v;},on:onHelm});
+  /* A test ring only says anything about width and length, so the answer to
+     a tight ring is usually to scale those and leave the height alone. */
+  addToggle(b,'Scale width, height and length separately',function(){return !!S.helm.axes;},
+    function(v){ S.helm.axes=v; onHelm(); buildUI(); });
+  if(S.helm.axes){
+    addSlider(b,{label:'Width, left to right',unit:'%',min:50,max:150,step:0.1,get:function(){return S.helm.sx;},set:function(v){S.helm.sx=v;},on:onHelm});
+    addSlider(b,{label:'Height, up and down',unit:'%',min:50,max:150,step:0.1,get:function(){return S.helm.sy;},set:function(v){S.helm.sy=v;},on:onHelm});
+    addSlider(b,{label:'Length, front to back',unit:'%',min:50,max:150,step:0.1,get:function(){return S.helm.sz;},set:function(v){S.helm.sz=v;},on:onHelm});
+    h('div','note',b,'On top of Scale, and along your head rather than the helmet, so they mean the same thing however it is turned. '+
+      'A ring only tells you about width and length. Leave height at 100 unless a front to back section says the crown needs it.');
+  }
   addSlider(b,{label:'See-through',unit:'%',min:8,max:100,step:1,get:function(){return S.helm.opacity;},set:function(v){S.helm.opacity=v;},on:onHelm});
   addToggle(b,'Wireframe',function(){return S.helm.wire;},function(v){ S.helm.wire=v; onHelm(); });
   addToggle(b,'Show helmet',function(){return S.helm.show;},function(v){ S.helm.show=v; onHelm(); });
@@ -2145,10 +2186,25 @@ function renderRingReadout(){
   var box=document.getElementById('ringBox'); if(!box) return;
   box.innerHTML='';
   if(!ringInfo){ h('div','note',box,'Pick a height to slice.'); return; }
-  var diff=ringInfo.perim - S.head.C;
-  readout(box,[['Ring inside length', fmtLen(ringInfo.perim,0)],
-               ['Against your '+fmtLen(S.head.C,0), (diff>=0?'+':'')+fmtLen(diff,1)],
-               ['Contours at this height', String(ringInfo.loops)+' (using #'+(ringInfo.pick+1)+')']]);
+  function signed(v){ return (v>=0?'+':'')+fmtLen(v,1); }
+  var rows=[['Ring inside length', fmtLen(ringInfo.perim,0)]];
+  /* A ring from the helmet is judged against the head at its own height. A
+     ring from the head is a check on the head model itself, which only the
+     tape can settle, and the tape was taken at the brow. */
+  if(S.ring.src==='helm'){
+    if(ringInfo.head){ rows.push(['Head at this height', fmtLen(ringInfo.head,0)]);
+                       /* Offsetting a convex outline by d adds 2πd to its length, so
+                          this is the average gap, which is what people picture. */
+                       var room=ringInfo.perim-ringInfo.head;
+                       rows.push(['Room around', signed(room)+', about '+fmtLen(room/TAU,1)+' all round']); }
+    else rows.push(['Head at this height','none']);
+  } else if(Math.abs(S.ring.y)<=2){
+    rows.push(['Against your '+fmtLen(S.head.C,0), signed(ringInfo.perim-S.head.C)]);
+  }
+  rows.push(['Contours at this height', String(ringInfo.loops)+' (using #'+(ringInfo.pick+1)+')']);
+  readout(box,rows);
+  if(S.ring.src==='head' && Math.abs(S.ring.y)>2)
+    h('div','note',box,'Your tape measurement is at 0 mm, the brow. Slice there to check this head against it.');
 }
 
 /* ============================ actions ============================ */
@@ -2161,7 +2217,7 @@ function onHelm(){ applyHelmTransform(); persist(); previewRing(); }
 function previewRing(){ if(S.ring.show) buildRing(true); else ringContour(); }
 function centreHelmet(){
   if(!helmetMesh||!headMesh) return;
-  helmetGroup.position.set(0,0,0); helmetGroup.updateMatrixWorld(true);
+  setHelmMatrix(0,0,0); helmetGroup.updateMatrixWorld(true);
   var bb=new T.Box3().setFromObject(helmetGroup);
   var P=headMesh.geometry.userData.P;
   S.helm.px = -(bb.min.x+bb.max.x)/2;
