@@ -355,7 +355,8 @@ var APP_VERSION = '0.9.0';
 var NOTES = [
   ['0.9.0', [
     'The helmet can be scaled in width, height and length separately, under Helmet. A test ring only tells you about the two directions around your head, so when one comes out tight the fix is usually to widen and lengthen the shell and leave the height, where the eye line and the crown gap live, alone. The three sliders work along your head rather than the helmet, so width stays width however the helmet is turned.',
-    'Fixed: a helmet ring was always compared against your tape measurement, whatever height it was sliced at. The tape is taken at the brow, so a ring higher up always looked far too small even when it fitted. It is compared against the head at its own height now, and says how much room there is around.'
+    'Fixed: a helmet ring was always compared against your tape measurement, whatever height it was sliced at. The tape is taken at the brow, so a ring higher up always looked far too small even when it fitted. It is compared against the head at its own height now, and says how much room there is around.',
+    'Fixed: the seal gasket forgot its settings every time the page was opened. They were saved on every change and never read back.'
   ]],
   ['0.8.3', [
     'Help points at the issues and discussions boards. This has its own repo, so its own boards: a report that went to the Printery one was in the wrong place and nobody said so.'
@@ -459,7 +460,9 @@ var S = {
 var DEFAULTS = JSON.parse(JSON.stringify(S));
 
 try{ var saved=localStorage.getItem('headfit.v1'); if(saved){ var o=JSON.parse(saved);
-  ['head','helm','fit','sec','ring'].forEach(function(k){ if(o[k]) Object.assign(S[k],o[k]); });
+  /* Same groups as importSettings. seal was missing here until 0.9.0, so the
+     gasket was saved on every change and quietly reset on every visit. */
+  ['head','helm','fit','sec','ring','seal'].forEach(function(k){ if(o[k]) Object.assign(S[k],o[k]); });
   if(o.units) S.units=o.units; if(o.zup!==undefined) S.zup=o.zup;
   /* The scalars are restored by name rather than merged wholesale, so a new
      one has to be listed here or it saves fine and silently never comes back. */
