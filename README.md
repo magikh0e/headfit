@@ -72,7 +72,9 @@ python -m http.server 8000
 ```
 
 There is no build step and no dependency to install. Three.js is inlined in the
-file, which is most of its size.
+file, which is most of its size. The fonts are the one thing it borrows from the
+site: they load from `/fonts/`, so a copy served from here falls back to your
+system fonts. Everything else works the same.
 
 ## Support
 

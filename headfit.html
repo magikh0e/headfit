@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://printery.magikh0e.com/headfit.html">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://printery.magikh0e.com/headfit.html">
-<meta property="og:title" content="Headfit — helmet and mask fit bench">
+<meta property="og:title" content="Headfit: a helmet and mask fit bench">
 <meta property="og:description" content="Check a helmet or a mask fits before committing to a print measured in days. Clearance maps, seal checks and a test ring you can print in minutes. Runs entirely in the browser; nothing is uploaded.">
 <meta property="og:image" content="https://printery.magikh0e.com/og-headfit.png">
 <meta property="og:image:width" content="1200">
@@ -22,7 +22,10 @@
      stylesheet is refused outright and the page fell back to system-ui without
      saying so. It also quietly made the homepage a liar, since that promises
      the site "doesn't even load a font from anywhere else". The page is now
-     genuinely offline-capable, which is what the old comment here claimed. -->
+     genuinely offline-capable, which is what the old comment here claimed.
+     They are root-relative, so a copy served from anywhere else, including this
+     repository on its own, gets a 404 for each and falls back to the system
+     faces. Everything still works; it just looks a little different. -->
 <link rel="preload" as="font" type="font/woff2" href="/fonts/archivo-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/jbmono-latin.woff2" crossorigin>
 <style>
@@ -47,12 +50,14 @@
 :root{
   --bg:#161B22; --panel:#1F262F; --panel2:#262F3A; --sunk:#151A21;
   --line:#333E4B; --line2:#44515F;
-  --ink:#E8EDF3; --ink2:#A5B1BE; --ink3:#78838F;
+  /* --ink3 was #78838F, 4.0:1 on the panel, and it carries every hint, note
+     and unit. This clears 4.5:1 on the panel and the sunken fields. */
+  --ink:#E8EDF3; --ink2:#A5B1BE; --ink3:#8F9AA6;
   /* The site's orange rather than the amber this started with. The two were
      close enough to look like a mistake instead of a decision. Nothing in the
-     fit heatmap moves with it: those colours are set in JS, and --tight below
-     only paints the legend swatch, so the accent cannot start impersonating a
-     clearance reading. */
+     fit heatmap moves with it: the paint and the legend both read --hit,
+     --tight, --ok, --loose and --none below, and the accent is none of them,
+     so it cannot start impersonating a clearance reading. */
   --accent:#ff8a3d; --accent-ink:#1A1408; --accent-soft:#3A2614;
   --tight:#E8A317; --ok:#2BC0A4; --loose:#6E9BF2; --hit:#F0574A; --none:#7C8896;
   --vp1:#2A333F; --vp2:#141920;
@@ -66,7 +71,7 @@
 :root[data-theme="light"]{
   --bg:#E7EBEF; --panel:#FFFFFF; --panel2:#F2F5F8; --sunk:#E3E8ED;
   --line:#D0D7DE; --line2:#BAC3CC;
-  --ink:#141A21; --ink2:#525E6B; --ink3:#828E9B;
+  --ink:#141A21; --ink2:#525E6B; --ink3:#5D6976;
   /* A deeper orange than the dark theme's, because #ff8a3d on a near white
      background only reaches 2.7:1 and this token draws the focus ring and the
      drop zone border, both of which have to be seen. This clears 3:1 against
@@ -79,13 +84,18 @@
 :root[data-theme="dark"]{
   --bg:#161B22; --panel:#1F262F; --panel2:#262F3A; --sunk:#151A21;
   --line:#333E4B; --line2:#44515F;
-  --ink:#E8EDF3; --ink2:#A5B1BE; --ink3:#78838F;
+  --ink:#E8EDF3; --ink2:#A5B1BE; --ink3:#8F9AA6;
   --accent:#ff8a3d; --accent-ink:#1A1408; --accent-soft:#3A2614;
   --tight:#E8A317; --ok:#2BC0A4; --loose:#6E9BF2; --hit:#F0574A; --none:#7C8896;
   --vp1:#2A333F; --vp2:#141920;
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box}
+/* So scrollbars and native controls follow the theme instead of staying light
+   on the dark panel. */
+:root{color-scheme:dark; scrollbar-color:var(--line2) var(--panel)}
+:root[data-theme="light"]{color-scheme:light}
+::placeholder{color:var(--ink3); opacity:1}
 html,body{margin:0;height:100%}
 body{
   background:var(--bg); color:var(--ink); font-family:var(--sans);
@@ -108,7 +118,7 @@ button,input,select{font:inherit;color:inherit}
   font-size:inherit; font-weight:inherit}
 .brand b{font-weight:700; letter-spacing:-.02em; font-size:17px}
 .brand span{color:var(--ink3); font-size:12px}
-.brand .ver{font-family:var(--mono); font-size:10.5px; letter-spacing:.02em; color:var(--ink3);
+.brand .ver{font-family:var(--mono); font-size:11.5px; letter-spacing:.02em; color:var(--ink3);
   border:1px solid var(--line); border-radius:999px; padding:1px 7px; align-self:center}
 @media (max-width:820px){ .brand span:not(.ver){display:none} }
 .bar .sp{flex:1}
@@ -140,6 +150,8 @@ button,input,select{font:inherit;color:inherit}
 
 .fld{margin:9px 0}
 .fld .lab{display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--ink2); font-size:12.5px; margin-bottom:3px}
+.fld .lab label{cursor:pointer}
+.fld>label{display:block; color:var(--ink2); font-size:12.5px}
 .fld .row{display:flex; align-items:center; gap:8px}
 .fld input[type=range]{flex:1; min-width:0; accent-color:var(--accent); height:18px}
 .num{width:66px; background:var(--sunk); border:1px solid var(--line); border-radius:5px; padding:3px 6px;
@@ -153,10 +165,15 @@ select,.file{width:100%; background:var(--sunk); border:1px solid var(--line); b
 .readout{display:grid; grid-template-columns:1fr auto; gap:2px 10px; font-size:12.5px; margin-top:10px;
   border-top:1px solid var(--line); padding-top:9px}
 .readout dt{color:var(--ink2)}
-.readout dd{margin:0; font:500 12.5px/1.5 var(--mono); text-align:right}
+.readout dd{margin:0; font:500 12.5px/1.5 var(--mono); text-align:right; white-space:nowrap}
 .legend{display:grid; grid-template-columns:auto 1fr; gap:3px 8px; align-items:center; font-size:12px; margin-top:9px}
 .sw{width:11px;height:11px;border-radius:3px}
-.note{font-size:11.5px; color:var(--ink3); margin-top:9px; line-height:1.4}
+.note{font-size:12.5px; color:var(--ink3); margin-top:9px; line-height:1.45}
+.note.warn{color:var(--ink); background:var(--accent-soft); border-radius:6px; padding:7px 9px}
+.legend .lt{grid-column:1/-1; font-size:12px; color:var(--ink2); font-weight:600; margin-bottom:1px}
+.readout dd.hot{color:var(--hit)}
+.panel>.ask{margin:12px 14px 4px}
+.ask{margin-top:10px; padding:9px 10px; border:1px solid var(--line2); border-radius:var(--r); background:var(--panel2); font-size:12.5px; color:var(--ink)}
 mark{background:var(--accent-soft); color:var(--ink); padding:0 3px; border-radius:3px}
 
 /* ---- stage ---- */
@@ -168,10 +185,13 @@ canvas#gl{display:block; width:100%; height:100%; touch-action:none}
 .pill em{font-style:normal; color:var(--ink3); margin-right:5px; font-family:var(--sans)}
 .inspect{position:absolute; right:12px; bottom:12px; width:236px; background:color-mix(in srgb, var(--panel) 92%, transparent);
   border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); padding:9px 10px; backdrop-filter:blur(6px)}
-.inspect h4{margin:0 0 6px; font-size:12.5px; font-weight:600; display:flex; justify-content:space-between; align-items:center}
-.inspect h4 button{background:none;border:0;color:var(--ink3);cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
+.inspect .ih{margin:0 0 6px; font-size:12.5px; font-weight:600; display:flex; justify-content:space-between; align-items:center; gap:6px}
+.inspect .ih span{flex:1}
+.inspect .ih button{background:none;border:0;color:var(--ink3);cursor:pointer;font-size:15px;line-height:1;padding:2px 5px;border-radius:5px}
+.inspect .ih button:hover{color:var(--ink); background:var(--panel2)}
+.inspect.min #slice2d{display:none}
 #slice2d{width:100%; height:150px; display:block; border-radius:6px; background:var(--sunk)}
-.inspect .m{font:500 11.5px/1.5 var(--mono); color:var(--ink2); margin-top:5px; display:flex; justify-content:space-between}
+.inspect .m{font:500 12px/1.5 var(--mono); color:var(--ink2); margin-top:5px; display:flex; justify-content:space-between; gap:8px}
 .toast{position:absolute; left:50%; top:14px; transform:translateX(-50%); background:var(--panel); border:1px solid var(--line);
   border-radius:999px; padding:7px 15px; font-size:13px; box-shadow:var(--shadow); opacity:0; transition:opacity .2s; pointer-events:none; z-index:8}
 .toast.on{opacity:1}
@@ -183,8 +203,9 @@ canvas#gl{display:block; width:100%; height:100%; touch-action:none}
 
 dialog{border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); padding:20px 22px;
   max-width:560px; box-shadow:var(--shadow)}
+dialog p,dialog li{max-width:64ch}
 dialog::backdrop{background:rgba(8,12,16,.5)}
-dialog h3{margin:0 0 10px; font-size:16px}
+dialog h2{margin:0 0 10px; font-size:18px}
 dialog p,dialog li{font-size:13.5px; color:var(--ink2); line-height:1.55}
 .hdet{border-top:1px solid var(--line); margin-top:12px; padding-top:10px}
 .hdet summary{cursor:pointer; font-size:13px; font-weight:600; color:var(--ink); list-style:none}
@@ -199,7 +220,7 @@ dialog a:hover{text-decoration:underline}
 .hdin p{margin:0 0 9px}
 .nver{display:flex; align-items:baseline; gap:8px; margin:12px 0 4px}
 .nver b{font-size:13px; color:var(--ink)}
-.nver span{font-family:var(--mono); font-size:10.5px; color:var(--ink3)}
+.nver span{font-family:var(--mono); font-size:11.5px; color:var(--ink3)}
 .hdin ul{margin:0 0 4px; padding-left:18px}
 .hdin li{margin:0 0 4px}
 kbd{font:500 11px/1 var(--mono); border:1px solid var(--line2); border-bottom-width:2px; border-radius:4px; padding:2px 5px; color:var(--ink)}
@@ -211,6 +232,8 @@ kbd{font:500 11px/1 var(--mono); border:1px solid var(--line2); border-bottom-wi
   .bar{height:50px; gap:9px; overflow-x:auto}
   .brand span:not(.ver){display:none}
   .inspect{width:186px}
+  /* Stacked, the sliders ran 650px wide on a tablet. */
+  .panel .body,.panel .grp>summary{max-width:640px}
 }
 /* Narrow enough that the bar cannot hold its row. It scrolls sideways rather
    than clipping, so nothing was ever lost, but a 50px strip with no scrollbar
@@ -218,8 +241,25 @@ kbd{font:500 11px/1 var(--mono); border:1px solid var(--line2); border-bottom-wi
    theme toggle, Start over, and Help, which is where the instructions are.
    Wrapping costs one row of height and puts every control on screen. */
 @media (max-width:720px){
-  .bar{height:auto; flex-wrap:wrap; overflow-x:visible; padding-top:7px; padding-bottom:7px; row-gap:7px}
+  .bar{height:auto; flex-wrap:wrap; overflow-x:visible; padding:7px 10px; row-gap:7px; column-gap:8px}
   .bar .sp{display:none}   /* a flex spacer in a wrapping row just burns a line */
+}
+/* The slice panel covered half a phone, model and all. */
+@media (max-width:720px){
+  #btnUndo .ut{display:none}
+  .bar .seg button{padding:4px 7px}
+  .bar .btn{padding:6px 8px}
+  .inspect{left:12px; right:12px; width:auto; top:12px; bottom:auto}
+  #slice2d{height:120px}
+}
+/* Fingers, not a mouse pointer. */
+@media (pointer:coarse){
+  .seg button,.btn,.btn.sm{min-height:40px}
+  .inspect .ih button{min-width:40px; min-height:40px}
+  .chk input{width:20px; height:20px}
+  .chk{min-height:40px; margin:2px 0}
+  .fld input[type=range]{height:30px}
+  .num{min-height:34px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -255,6 +295,7 @@ kbd{font:500 11px/1 var(--mono); border:1px solid var(--line2); border-bottom-wi
       <button data-t="dark" aria-pressed="true" title="Dark">Dark</button>
       <button data-t="light" title="Light">Light</button>
     </div>
+    <button class="btn" id="btnUndo" title="Undo the last change (Ctrl+Z)" aria-label="Undo" disabled><span aria-hidden="true" class="ui">&#8630;</span><span class="ut"> Undo</span></button>
     <button class="btn" id="btnReset" title="Put everything back to a first visit">Start over</button>
     <button class="btn" id="btnHelp">Help</button>
   </header>
@@ -265,33 +306,36 @@ kbd{font:500 11px/1 var(--mono); border:1px solid var(--line2); border-bottom-wi
     <canvas id="gl"></canvas>
     <div class="hud" id="hud"></div>
     <div class="inspect" id="inspect" hidden>
-      <h4><span>Slice</span><button id="closeInspect" title="Hide">&times;</button></h4>
-      <canvas id="slice2d" width="420" height="300"></canvas>
-      <div class="m"><span>Closest gap</span><b id="sliceGap">—</b></div>
-      <div class="m"><span>Helmet inside</span><b id="slicePerim">—</b></div>
+      <h2 class="ih"><span>Slice</span><button id="minInspect" title="Hide or show the drawing" aria-label="Hide or show the slice drawing" aria-expanded="true">&minus;</button><button id="closeInspect" title="Hide" aria-label="Close the slice panel">&times;</button></h2>
+      <canvas id="slice2d" width="420" height="300" aria-hidden="true"></canvas>
+      <div class="m"><span>Closest gap</span><b id="sliceGap">n/a</b></div>
+      <div class="m"><span>Helmet inside</span><b id="slicePerim">n/a</b></div>
     </div>
     <div class="busy" id="busy">Working…</div>
     <div class="drop" id="drop">Drop an STL or OBJ to load it as the helmet</div>
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </main>
 </div>
 
 <dialog id="help">
-  <h3>How to use Headfit</h3>
+  <h2>How to use Headfit</h2>
   <p><b>1. Build your head.</b> Enter a tape measurement around your head just above the brow, plus front-to-back and side-to-side. Everything else has sensible defaults. If you already have a scan, load it instead.</p>
   <p><b>2. Bring in a helmet.</b> Drop an STL or OBJ anywhere on the viewport, or keep the generated shell to sanity-check the workflow. Move and rotate it until it sits where you'd wear it.</p>
-  <p><b>3. Check clearance.</b> Analyse fit paints the head by how much room there is: red means the shell passes through you. Switch it to <b>Mask seal</b> for a respirator or a face mask, where the goal is the opposite: a band of gentle press is what seals, a gap is the leak, and the readings cover only the part of your face the mask comes near. A seal needs a face, so switch on <b>Nose and chin</b> under Head, or better, load a scan. The built head is a rough approximation of a face and a scan is an actual one. Section cuts a plane through both parts and the slice inspector measures the tightest point in that plane.</p>
+  <p><b>3. Check clearance.</b> Analyse fit paints the head by how much room there is, and red means the shell goes through you. Once painted, it repaints as you move the helmet, so the colours always describe what you can see.</p>
+  <p><b>For a mask,</b> switch Fit check to <b>Mask seal</b>. There the goal is the opposite: a band of gentle press is what seals, and a gap is the leak. A seal needs a face, so switch on <b>Nose and chin</b> under Head, or better, load a scan.</p>
+  <p><b>To measure one spot,</b> Section cuts a plane through both parts, and the slice panel gives the tightest point in that plane.</p>
   <p><b>4. Print a ring.</b> A ring is a thin slice of the helmet's inside wall at one height. Print it flat in ten minutes and put it on your head before committing to a print that may run for days.</p>
   <p><b>Or a seal gasket.</b> In Mask seal mode there is a loop drawn on your face instead of sliced flat through it, so it climbs the nose bridge and drops under the chin the way a real seal has to. Print it, hold it on, and see where it lifts away. Take the shape from the mask's own open edge and what you print is the mask's actual seal line, which tests the mask; set the shape by hand instead and you are testing whether the head model matches your face, which is worth doing first.</p>
-  <p style="margin-top:14px"><kbd>drag</kbd> orbit &nbsp; <kbd>right-drag</kbd> pan &nbsp; <kbd>scroll</kbd> zoom &nbsp; <kbd>←→↑↓</kbd> nudge helmet &nbsp; <kbd>shift</kbd>+arrows rotate &nbsp; <kbd>[</kbd> <kbd>]</kbd> raise/lower &nbsp; <kbd>?</kbd> this help</p>
-  <p class="note" style="color:var(--ink3)">Exports are binary STL in millimetres. Measurements stay in this browser's local storage; nothing is uploaded.</p>
+  <p style="margin-top:14px"><kbd>drag</kbd> orbit &nbsp; <kbd>right-drag</kbd> or two fingers: pan &nbsp; <kbd>scroll</kbd> or pinch: zoom</p>
+  <p><kbd>&larr;</kbd> <kbd>&rarr;</kbd> move the helmet left and right &nbsp; <kbd>&uarr;</kbd> <kbd>&darr;</kbd> forward and back &nbsp; <kbd>]</kbd> raise &nbsp; <kbd>[</kbd> lower &nbsp; <kbd>shift</kbd>+arrows tip and tilt &nbsp; <kbd>q</kbd> <kbd>e</kbd> turn &nbsp; <kbd>ctrl</kbd>+<kbd>z</kbd> undo &nbsp; <kbd>?</kbd> this help</p>
+  <p class="note">Exports are binary STL in millimetres. Measurements stay in this browser's local storage; nothing is uploaded.</p>
 
   <details class="hdet">
     <summary>Taking the measurements</summary>
     <div class="hdin">
       <p>A soft tape and a friend beats a ruler and a mirror. Keep the tape snug against the skin and flatten your hair where it will be flattened by the thing you are printing.</p>
       <p><b>Circumference</b> is the one that matters most, because everything else is scaled to it. Around the head just above the eyebrows and the ears, over the widest part at the back. If you take only one measurement, take this one properly.</p>
-      <p><b>Front to back</b> is from the brow to the back of the skull, as a straight span rather than around the curve. <b>Side to side</b> is the same idea across the widest point, just above the ears. These two only set the shape, since the circumference decides the size, so being a few millimetres out changes whether your head is an oval or a circle rather than whether the helmet fits.</p>
+      <p><b>Front to back</b> is from the brow to the back of the skull, as a straight span rather than around the curve. <b>Side to side</b> is the same idea across the widest point, just above the ears. Without callipers, stand two hardback books against your head, one each side, and measure between them. These two only set the shape, since the circumference decides the size, so being a few millimetres out changes whether your head is an oval or a circle rather than whether the helmet fits. The Head panel shows the two spans as drawn once they have been fitted to your circumference.</p>
       <p><b>Brow to top of head</b> is straight up from the eyebrow line to the crown. <b>Brow to chin</b> is straight down the front of the face. <b>Neck stub</b> is just how much neck to draw, which matters for nothing except what you can see.</p>
       <p>If you have no tape to hand, load one of the example heads on the Head panel and adjust from there. They are plausible starting points rather than anybody's real head.</p>
     </div>
@@ -315,9 +359,9 @@ kbd{font:500 11px/1 var(--mono); border:1px solid var(--line2); border-bottom-wi
 </dialog>
 
 <dialog id="confirmReset">
-  <h3>Start over?</h3>
+  <h2>Start over?</h2>
   <p>This puts every measurement, the helmet and its placement, the fit range, the section and the ring back to how they were on a first visit, and forgets what is saved in this browser.</p>
-  <p class="note" style="color:var(--ink3)">A helmet you loaded from a file is dropped, so you would need to drop it in again. Nothing on your disk is touched. Units and theme stay as you have them.</p>
+  <p class="note">A helmet you loaded from a file is dropped, so you would need to drop it in again. Nothing on your disk is touched. Units and theme stay as you have them.</p>
   <div class="rowbtn">
     <button class="btn" id="resetCancel">Keep what I have</button>
     <button class="btn primary" id="resetGo">Start over</button>
@@ -347,12 +391,26 @@ var TAU = Math.PI*2;
    changes against. Everything before it is in the repository history rather
    than pretended to be a release. Bump it when the tool changes, not when the
    page is merely redeployed. */
-var APP_VERSION = '0.9.0';
+var APP_VERSION = '0.9.1';
 
 /* Newest first. 0.1.0 is where versioning started rather than where the tool
    did, so it covers everything that existed by then in one entry instead of
    inventing releases that never happened. */
 var NOTES = [
+  ['0.9.1', [
+    'Circumference is the one measurement that sets the size. Front to back and side to side only set the shape now. Typing either of them used to quietly rewrite the circumference, so a carefully taped 585 could turn into 571 without the box saying so. The Head panel shows both spans as they are drawn.',
+    'The fit paint keeps up. Once you have analysed, moving, scaling or reshaping anything repaints it, so the colours never describe a position you have already left. A white dot marks the tightest point, and the helmet goes faint while the paint is showing so you can see it.',
+    'Gaps are measured to the nearest part of the helmet rather than straight out from the skin, which read wide on sloped areas.',
+    'A test ring leads with its tightest point and where it is. The average room around could look fine on a ring that bit at the temples.',
+    'Loaded helmets: a file saved lying down stands upright in one click, pitch and roll go all the way round, scaling grows from the middle of the helmet instead of the corner of the file, Centre on head sits it on your crown even with a crest on top, and a file that looks like centimetres or inches offers to fix itself. A loaded scan is centred on load and can be turned upright too.',
+    'Undo, with Ctrl+Z or the button at the top. It covers the example heads and Start over too.',
+    'Opening a shared link no longer replaces your saved head the moment you nudge the helmet. Only changing a measurement makes it yours.',
+    'The generated shell bulges over the ears instead of going through them, so the first analysis is no longer red at the sides.',
+    'Section cuts through a face opening read properly. The opening used to count as going through you, and both walls were added into the length.',
+    'Padding on a ring cut from the head goes outward, where the foam goes. It used to shrink the ring.',
+    'The arrow keys move the helmet the way the sliders count: up is forward now, it used to be back. Q and E turn it.',
+    'Labelled sliders for screen readers, clearer colours, a slice panel that fits a phone, two-finger pan, and hat sizes in eighths.'
+  ]],
   ['0.9.0', [
     'The helmet can be scaled in width, height and length separately, under Helmet. A test ring only tells you about the two directions around your head, so when one comes out tight the fix is usually to widen and lengthen the shell and leave the height, where the eye line and the crown gap live, alone. The three sliders work along your head rather than the helmet, so width stays width however the helmet is turned.',
     'Fixed: a helmet ring was always compared against your tape measurement, whatever height it was sliced at. The tape is taken at the brow, so a ring higher up always looked far too small even when it fitted. It is compared against the head at its own height now, and says how much room there is around.',
@@ -435,6 +493,9 @@ var S = {
          face:false, noseP:21, noseW:34, noseD:52, chinP:9, chinW:52, browP:5 },
   helm:{ src:'shell', pad:10, thick:4.5, cutY:-32, rise:34,
          px:0, py:0, pz:0, rx:0, ry:0, rz:0, scale:100, opacity:55, wire:false, show:true,
+         /* A loaded file that was saved with Z up, which is most of CAD and every
+            slicer. Turned upright under the placement rather than by pitching it,
+            so the pitch slider still means a small tip either way. */
          zup:false,
          /* Per-axis scale on top of scale, in percent: width, height, length.
             Ignored unless axes is on, so switching it off gets uniform back
@@ -468,7 +529,56 @@ try{ var saved=localStorage.getItem('headfit.v1'); if(saved){ var o=JSON.parse(s
      one has to be listed here or it saves fine and silently never comes back. */
   if(o.theme) S.theme=o.theme;
   if(typeof o.name==='string') S.name=o.name; } }catch(e){}
-function persist(){ try{ localStorage.setItem('headfit.v1', JSON.stringify(S)); }catch(e){} }
+/* Meshes are never stored, only numbers, so a file loaded last time is gone.
+   The panel used to come back saying "file" over a scene with no helmet in
+   it, or a scan that was really the built head. Back to the built parts, and
+   the shell goes back to where it is built rather than where the file sat. */
+var lostFiles = S.head.src==='file' || S.helm.src==='file';
+if(S.head.src==='file'){ S.head.src='measure'; delete S.head.fileName; }
+if(S.helm.src==='file'){ S.helm.src='shell'; delete S.helm.fileName; S.helm.zup=false;
+  Object.assign(S.helm,{px:0,py:0,pz:0,rx:0,ry:0,rz:0}); }
+/* Undo. Every change already ends in persist, so that is where the step is
+   recorded: the state as it was before the change goes on the stack. A drag
+   calls this every frame, so changes less than 0.7 s apart count as one step,
+   which makes a whole drag one undo rather than sixty.
+
+   Units and theme are left out. They are how you read the screen, and undoing
+   a cut only to have the page flip to inches would be its own surprise. */
+var hist=[], lastSnap=null, lastPush=0, restoring=false;
+function snapState(){ var o=JSON.parse(JSON.stringify(S)); delete o.units; delete o.theme; return JSON.stringify(o); }
+/* A head opened from a link is shown without being saved. Until you change a
+   measurement, what goes to storage is your own head, so moving the helmet
+   around a friend's head no longer quietly replaces yours. */
+var linkOpen=false, ownHead=null, ownName='';
+function persist(){
+  var now=snapState();
+  if(!restoring && lastSnap!==null && now!==lastSnap){
+    if(Date.now()-lastPush>700){ hist.push(lastSnap); if(hist.length>80) hist.shift(); }
+    lastPush=Date.now();
+  }
+  lastSnap=now;
+  var out=S;
+  if(linkOpen){ out=JSON.parse(JSON.stringify(S)); out.head=ownHead; out.name=ownName; }
+  try{ localStorage.setItem('headfit.v1', JSON.stringify(out)); }catch(e){}
+  syncUndo();
+}
+function syncUndo(){ var b=document.getElementById('btnUndo'); if(b) b.disabled=!hist.length; }
+function verCmp(a,b){
+  var x=String(a).split('.'), y=String(b).split('.');
+  for(var i=0;i<3;i++){ var d=(+x[i]||0)-(+y[i]||0); if(d) return d; }
+  return 0;
+}
+/* Somebody coming back after an update gets told what changed, once. Worked
+   out here, before anything has a chance to save, because a first visit is
+   recognised by there being nothing stored yet. */
+var seenFrom=null;
+(function(){ try{
+  var seen=localStorage.getItem('headfit.seen');
+  if(seen===APP_VERSION) return;
+  if(seen || localStorage.getItem('headfit.v1')) seenFrom = seen || '';
+  else localStorage.setItem('headfit.seen', APP_VERSION);
+}catch(e){} })();
+function markSeen(){ seenFrom=null; try{ localStorage.setItem('headfit.seen', APP_VERSION); }catch(e){} }
 
 /* ============================ small math ============================ */
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
@@ -526,7 +636,9 @@ function makeCurve(table){
   };
 }
 function ellipseP(a,b){ var h=Math.pow(a-b,2)/Math.pow(a+b,2); return Math.PI*(a+b)*(1+3*h/(10+Math.sqrt(4-3*h))); }
-function fmtLen(mm,dp){ if(S.units==='in') return (mm/25.4).toFixed(dp==null?2:dp)+'"'; return mm.toFixed(dp==null?1:dp)+' mm'; }
+/* Inches always get two places. dp is written with millimetres in mind, and a
+   whole inch is 25 mm, far coarser than anything worth reading here. */
+function fmtLen(mm,dp){ if(S.units==='in') return (mm/25.4).toFixed(2)+'"'; return mm.toFixed(dp==null?1:dp)+' mm'; }
 
 /* ============================ head profile ============================ */
 /* t = normalised height. 0 = brow line (max circumference), +1 = crown, -1 = chin,
@@ -846,6 +958,15 @@ function buildShell(){
   var cols=72, rows=30, o=[0,0,0,0,0,0];
   var inner=[], outer=[];
   var tTop=0.985;
+  /* The shell is offset from the lathe surface, and the ears are not part of
+     that surface, so a generated helmet used to run straight through both of
+     them and the very first analysis came up red at the sides. It bulges over
+     them now, by as much as an ear stands off, with room round the edges. */
+  var m=S.head, ear=null;
+  if(m.ears){
+    var ec=[0,0,0,0,0,0]; hpn(Math.PI/2, -0.22, P, ec);
+    ear={y:ec[1], z:ec[2]-0.10*P.L, ry:m.earH/2+h.pad*0.5+6, rz:m.earL/2+h.pad*0.5+6, out:m.earP+1};
+  }
   for(var j=0;j<rows;j++){
     var u=j/(rows-1), ri=[], ro=[];
     for(var i=0;i<cols;i++){
@@ -853,7 +974,15 @@ function buildShell(){
       var yc = h.cutY + h.rise*Math.pow(Math.max(0,c),1.4);
       var t0 = tCutFor(yc,P), t = lerp(t0, tTop, u);
       hpn(th, t, P, o);
-      var d0 = P.hair + h.pad, d1 = d0 + h.thick;
+      var bump=0;
+      if(ear){
+        var side=Math.abs(Math.sin(th));
+        if(side>0.5){
+          var ey=(o[1]-ear.y)/ear.ry, ez=(o[2]-ear.z)/ear.rz, q=ey*ey+ez*ez;
+          if(q<1) bump=ear.out*ease((1-q)*2.2)*ease((side-0.5)/0.3);
+        }
+      }
+      var d0 = P.hair + h.pad + bump, d1 = d0 + h.thick;
       ri.push(o[0]+o[3]*d0, o[1]+o[4]*d0, o[2]+o[5]*d0);
       ro.push(o[0]+o[3]*d1, o[1]+o[4]*d1, o[2]+o[5]*d1);
     }
@@ -1019,6 +1148,57 @@ Accel.prototype.ray=function(ox,oy,oz,dx,dy,dz,maxT,res){
   var l=Math.hypot(hnx,hny,hnz)||1;
   res[0]=best; res[1]=hnx/l; res[2]=hny/l; res[3]=hnz/l;
   return res;
+};
+
+/* Squared distance from a point to triangle i, by the closest point on it
+   (Ericson, Real-Time Collision Detection, 5.1.5). */
+function triDist2(t,o,px,py,pz){
+  var ax=t[o],ay=t[o+1],az=t[o+2], bx=t[o+3],by=t[o+4],bz=t[o+5], cx=t[o+6],cy=t[o+7],cz=t[o+8];
+  var abx=bx-ax,aby=by-ay,abz=bz-az, acx=cx-ax,acy=cy-ay,acz=cz-az, apx=px-ax,apy=py-ay,apz=pz-az;
+  var d1=abx*apx+aby*apy+abz*apz, d2=acx*apx+acy*apy+acz*apz, qx,qy,qz;
+  if(d1<=0&&d2<=0){ qx=ax;qy=ay;qz=az; }
+  else {
+    var bpx=px-bx,bpy=py-by,bpz=pz-bz, d3=abx*bpx+aby*bpy+abz*bpz, d4=acx*bpx+acy*bpy+acz*bpz;
+    if(d3>=0&&d4<=d3){ qx=bx;qy=by;qz=bz; }
+    else {
+      var vc=d1*d4-d3*d2;
+      if(vc<=0&&d1>=0&&d3<=0){ var v=d1/(d1-d3); qx=ax+abx*v; qy=ay+aby*v; qz=az+abz*v; }
+      else {
+        var cpx=px-cx,cpy=py-cy,cpz=pz-cz, d5=abx*cpx+aby*cpy+abz*cpz, d6=acx*cpx+acy*cpy+acz*cpz;
+        if(d6>=0&&d5<=d6){ qx=cx;qy=cy;qz=cz; }
+        else {
+          var vb=d5*d2-d1*d6;
+          if(vb<=0&&d2>=0&&d6<=0){ var w=d2/(d2-d6); qx=ax+acx*w; qy=ay+acy*w; qz=az+acz*w; }
+          else {
+            var va=d3*d6-d5*d4;
+            if(va<=0&&(d4-d3)>=0&&(d5-d6)>=0){ var w2=(d4-d3)/((d4-d3)+(d5-d6)); qx=bx+(cx-bx)*w2; qy=by+(cy-by)*w2; qz=bz+(cz-bz)*w2; }
+            else { var den=1/(va+vb+vc), v2=vb*den, w3=vc*den; qx=ax+abx*v2+acx*w3; qy=ay+aby*v2+acy*w3; qz=az+abz*v2+acz*w3; }
+          }
+        }
+      }
+    }
+  }
+  var dx=px-qx,dy=py-qy,dz=pz-qz; return dx*dx+dy*dy+dz*dz;
+}
+/* The distance to the nearest bit of surface, looking no further than maxD.
+   A ray straight out along the skin's normal overstates any gap where the
+   helmet wall is sloped against the head, and steps clean over a narrow pad
+   or rib. This is the real clearance; the ray is still what decides whether
+   the skin is inside the wall, because nearness alone cannot say which side
+   it is on. */
+Accel.prototype.nearest=function(px,py,pz,maxD){
+  var t=this.t, cell=this.cell, mn=this.mn, nx=this.nx, ny=this.ny, nz=this.nz;
+  var ax=clamp(Math.floor((px-maxD-mn[0])/cell),0,nx-1), bx=clamp(Math.floor((px+maxD-mn[0])/cell),0,nx-1);
+  var ay=clamp(Math.floor((py-maxD-mn[1])/cell),0,ny-1), by=clamp(Math.floor((py+maxD-mn[1])/cell),0,ny-1);
+  var az=clamp(Math.floor((pz-maxD-mn[2])/cell),0,nz-1), bz=clamp(Math.floor((pz+maxD-mn[2])/cell),0,nz-1);
+  var qid=++this.qid, stamp=this.stamp, starts=this.starts, items=this.items, best=maxD*maxD;
+  for(var gx=ax;gx<=bx;gx++) for(var gy=ay;gy<=by;gy++) for(var gz=az;gz<=bz;gz++){
+    var c=gx+nx*(gy+ny*gz), e=starts[c+1];
+    for(var k=starts[c];k<e;k++){ var i=items[k]; if(stamp[i]===qid) continue; stamp[i]=qid;
+      var d2=triDist2(t,i*9,px,py,pz); if(d2<best) best=d2; }
+  }
+  for(var bi=0;bi<this.big.length;bi++){ var d3=triDist2(t,this.big[bi]*9,px,py,pz); if(d3<best) best=d3; }
+  return Math.sqrt(best);
 };
 
 /* ============================ slicing ============================ */
@@ -1226,13 +1406,21 @@ var fill=new T.DirectionalLight(0xffffff,0.35); fill.position.set(-0.8,0.2,-0.6)
 
 var matHead=new T.MeshStandardMaterial({color:0xC4B6A8, roughness:0.88, metalness:0.0,
   vertexColors:true, side:T.DoubleSide, clippingPlanes:[], clipShadows:false});
+/* See-through, the helmet is drawn twice: its inside faces first, then its
+   outside. One double-sided pass let the triangles fight over which was in
+   front and the shell flickered in patches as you orbited. */
 var matHelm=new T.MeshStandardMaterial({color:0x7C8A99, roughness:0.42, metalness:0.15,
-  side:T.DoubleSide, transparent:true, opacity:0.55, depthWrite:false, clippingPlanes:[]});
-var matRing=new T.MeshStandardMaterial({color:0xE8A317, roughness:0.5, metalness:0.05, side:T.DoubleSide});
+  side:T.FrontSide, transparent:true, opacity:0.55, depthWrite:false, clippingPlanes:[]});
+var matHelmBack=new T.MeshStandardMaterial({color:0x7C8A99, roughness:0.42, metalness:0.15,
+  side:T.BackSide, transparent:true, opacity:0.55, depthWrite:false, clippingPlanes:[]});
+/* Violet, because the amber this used to be is also the "closer than you
+   wanted" paint, and a ring sitting on a painted head read as a warning. */
+var matRing=new T.MeshStandardMaterial({color:0xA98BF0, roughness:0.5, metalness:0.05, side:T.DoubleSide});
 var matLineA=new T.LineBasicMaterial({color:0x1f9e8a});
 var matLineB=new T.LineBasicMaterial({color:0xE8A317});
 
-var headMesh=null, helmetMesh=null, ringMesh=null, grid=null;
+var headMesh=null, helmetMesh=null, helmBack=null, ringMesh=null, grid=null;
+var helmCentre=new T.Vector3();
 var helmetGroup=new T.Group(); helmetGroup.matrixAutoUpdate=false; scene.add(helmetGroup);
 var contours=new T.Group(); scene.add(contours);
 var headTris=null, helmTris=null, helmAccel=null, accelDirty=true;
@@ -1254,18 +1442,22 @@ function rebuildHead(){
   if(S.helm.src==='shell') rebuildShell();
   markDirty();
 }
+function setHelmMesh(g){
+  if(helmetMesh){ helmetGroup.remove(helmetMesh); helmetMesh.geometry.dispose(); }
+  if(helmBack) helmetGroup.remove(helmBack);
+  g.computeBoundingBox(); g.boundingBox.getCenter(helmCentre);
+  helmetMesh=new T.Mesh(g, matHelm); helmetMesh.renderOrder=2;
+  helmBack=new T.Mesh(g, matHelmBack); helmBack.renderOrder=1;
+  helmetGroup.add(helmBack); helmetGroup.add(helmetMesh);
+  helmLook();
+}
 function rebuildShell(){
   if(S.helm.src!=='shell') return;
-  var g=buildShell();
-  if(helmetMesh){ helmetGroup.remove(helmetMesh); helmetMesh.geometry.dispose(); }
-  helmetMesh=new T.Mesh(g, matHelm);
-  helmetGroup.add(helmetMesh);
+  setHelmMesh(buildShell());
   markDirty();
 }
 function setHelmetGeometry(g, name){
-  if(helmetMesh){ helmetGroup.remove(helmetMesh); helmetMesh.geometry.dispose(); }
-  helmetMesh=new T.Mesh(g, matHelm);
-  helmetGroup.add(helmetMesh);
+  setHelmMesh(g);
   S.helm.src='file'; S.helm.fileName=name;
   markDirty();
 }
@@ -1274,26 +1466,59 @@ function setHelmetGeometry(g, name){
    scale has to be along the head's axes instead, applied after the rotation,
    or "width" turns into length the moment someone yaws a loaded STL by 90.
    With axes off this is exactly what position/rotation/scale used to give. */
+/* Scaling grows from the middle of the helmet. It used to grow from the file's
+   origin, which for plenty of files is a corner, so scaling a loaded helmet
+   also slid it sideways off the head. At 100% this gives exactly what the old
+   matrix did, so a saved placement lands where it always did. */
 function setHelmMatrix(px,py,pz){
-  var h=S.helm, s=h.scale/100, d=Math.PI/180;
+  var h=S.helm, s=h.scale/100, d=Math.PI/180, c=helmCentre;
   var ax = h.axes ? [h.sx/100, h.sy/100, h.sz/100] : [1,1,1];
-  var m=new T.Matrix4().makeTranslation(px,py,pz)
+  var rot=new T.Matrix4().makeRotationFromEuler(new T.Euler(h.rx*d, h.ry*d, h.rz*d));
+  if(h.zup && h.src==='file') rot.multiply(new T.Matrix4().makeRotationX(-Math.PI/2));
+  var q=c.clone().applyMatrix4(rot);
+  var m=new T.Matrix4().makeTranslation(px+q.x,py+q.y,pz+q.z)
     .multiply(new T.Matrix4().makeScale(ax[0],ax[1],ax[2]))
-    .multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(h.rx*d, h.ry*d, h.rz*d)))
-    .multiply(new T.Matrix4().makeScale(s,s,s));
+    .multiply(rot)
+    .multiply(new T.Matrix4().makeScale(s,s,s))
+    .multiply(new T.Matrix4().makeTranslation(-c.x,-c.y,-c.z));
   helmetGroup.matrix.copy(m);
   helmetGroup.matrixWorldNeedsUpdate=true;
+}
+/* While the paint is showing the helmet goes faint, whatever opacity you set,
+   because the paint is what you are looking at and a 55% grey shell over it
+   washed every colour out. */
+var helmSeeThrough=null;
+function helmLook(){
+  var h=S.helm, op=h.opacity/100;
+  if(fitStats) op=Math.min(op,0.22);
+  var see=op<0.99;
+  matHelm.opacity=op; matHelmBack.opacity=op;
+  matHelm.wireframe=h.wire; matHelmBack.wireframe=h.wire;
+  if(see!==helmSeeThrough){
+    helmSeeThrough=see;
+    matHelm.transparent=see; matHelm.depthWrite=!see; matHelm.side= see ? T.FrontSide : T.DoubleSide;
+    matHelm.needsUpdate=true;
+  }
+  if(helmBack) helmBack.visible=see;
 }
 function applyHelmTransform(){
   var h=S.helm;
   setHelmMatrix(h.px,h.py,h.pz);
   helmetGroup.visible=h.show;
-  matHelm.opacity=h.opacity/100; matHelm.transparent=h.opacity<99;
-  matHelm.depthWrite=h.opacity>=99;
-  matHelm.wireframe=h.wire;
+  helmLook();
   markDirty();
 }
-function markDirty(){ accelDirty=true; helmTris=null; scheduleSection(); }
+/* Anything that moves either part repaints the fit, a moment after the last
+   change. Paint that stays put while the helmet moves describes a position
+   you have already left, and green paint on a helmet you have since pushed
+   into your head is the most dangerous thing this page could show. */
+var refitT=null;
+function refit(){
+  if(!fitStats) return;
+  clearTimeout(refitT);
+  refitT=setTimeout(function(){ refitT=null; if(fitStats) analyze(true); }, 200);
+}
+function markDirty(){ accelDirty=true; helmTris=null; scheduleSection(); refit(); }
 function ensureAccel(){
   if(!helmetMesh) return null;
   if(!helmTris) helmTris=worldTris(helmetMesh);
@@ -1320,25 +1545,33 @@ function camApply(){
     pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     down={x:e.clientX,y:e.clientY,pan:(e.button===2||e.button===1||e.shiftKey)};
   });
+  function panBy(dx,dy){
+    var right=new T.Vector3().setFromMatrixColumn(camera.matrix,0);
+    var up=new T.Vector3().setFromMatrixColumn(camera.matrix,1);
+    var k=cam.r*0.0016;
+    cam.target.addScaledVector(right,-dx*k); cam.target.addScaledVector(up,dy*k);
+  }
+  /* A view button stays pressed only while the view is that view. */
+  function leftPreset(){
+    if(down && down.moved) return;
+    if(down) down.moved=true;
+    Array.prototype.forEach.call(document.getElementById('views').children,function(c){ c.setAttribute('aria-pressed','false'); });
+  }
   canvas.addEventListener('pointermove',function(e){
     if(!pts.has(e.pointerId)) return;
     var prev=pts.get(e.pointerId); pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pts.size===2){
+      /* Two fingers pinch to zoom and, moving together, pan. Pinch alone left
+         a phone with no way to slide the model sideways. */
       var a=[],it=pts.values(); a.push(it.next().value,it.next().value);
-      var d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
-      if(down && down.pinch){ cam.r*=clamp(down.pinch/d,0.9,1.1); camApply(); }
-      down=down||{}; down.pinch=d;
+      var d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y), mx=(a[0].x+a[1].x)/2, my=(a[0].y+a[1].y)/2;
+      if(down && down.pinch){ cam.r*=clamp(down.pinch/d,0.9,1.1); panBy(mx-down.mx, my-down.my); camApply(); }
+      down=down||{}; down.pinch=d; down.mx=mx; down.my=my;
       return;
     }
     var dx=e.clientX-prev.x, dy=e.clientY-prev.y;
-    if(down && down.pan){
-      var right=new T.Vector3().setFromMatrixColumn(camera.matrix,0);
-      var up=new T.Vector3().setFromMatrixColumn(camera.matrix,1);
-      var k=cam.r*0.0016;
-      cam.target.addScaledVector(right,-dx*k); cam.target.addScaledVector(up,dy*k);
-    } else {
-      cam.th-=dx*0.006; cam.ph-=dy*0.006;
-    }
+    if(down && down.pan) panBy(dx,dy);
+    else { cam.th-=dx*0.006; cam.ph-=dy*0.006; if(dx||dy) leftPreset(); }
     camApply();
   });
   function up(e){ pts.delete(e.pointerId); if(!pts.size) down=null; }
@@ -1365,15 +1598,37 @@ window.addEventListener('resize',resize);
 renderer.setAnimationLoop(function(){ renderer.render(scene,camera); });
 
 /* ============================ fit analysis ============================ */
-var probeRes=[0,0,0,0];
-var fitStats=null;
-function analyze(){
+var probeRes=[0,0,0,0], probeRes2=[0,0,0,0];
+var fitStats=null, fitMarker=null;
+/* The paint comes from the same tokens as the legend swatches. They used to be
+   two sets of numbers that had drifted apart, so the green in the legend was
+   not the green on the head. Converted to linear because vertex colours are
+   lit and then encoded for the screen on the way out. */
+function paintCol(name){
+  var v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  var c=new T.Color(v||'#888888'); c.convertSRGBToLinear(); return [c.r,c.g,c.b];
+}
+var DIRS=['front','front left','left','back left','back','back right','right','front right'];
+/* +x is the wearer's left and +z their front, so this names a direction the
+   way you would say it about your own head. */
+function dirWord(x,z){ var i=Math.round(Math.atan2(x,z)/(Math.PI/4)); return DIRS[(i%8+8)%8]; }
+function whereOnHead(p,P){ if(!p) return ''; return p[1] > P.Hc*0.7 ? 'crown' : dirWord(p[0],p[2]); }
+var markGeo=new T.SphereGeometry(3.4,16,12), markMat=new T.MeshBasicMaterial({color:0xffffff});
+/* A white dot on the worst point. The paint alone is colour and nothing else,
+   which says nothing to anyone who cannot tell those colours apart, and even
+   for everyone else a 3 mm red patch is easy to miss on a turned head. */
+function setMarker(p){
+  if(!fitMarker){ fitMarker=new T.Mesh(markGeo,markMat); fitMarker.renderOrder=3; scene.add(fitMarker); }
+  fitMarker.visible=!!p;
+  if(p) fitMarker.position.set(p[0],p[1],p[2]);
+}
+function analyze(quiet){
   var ac=ensureAccel();
-  if(!ac || !headMesh){ toast('Load a helmet first'); return; }
+  if(!ac || !headMesh){ if(!quiet) toast('Load a helmet first'); return; }
   var g=headMesh.geometry, p=g.attributes.position.array, n=g.attributes.normal.array, col=g.attributes.color.array;
-  var C={hit:[0.86,0.27,0.22], tight:[0.90,0.58,0.05], ok:[0.10,0.72,0.60], loose:[0.36,0.55,0.92], none:[0.62,0.66,0.70]};
+  var C={hit:paintCol('--hit'), tight:paintCol('--tight'), ok:paintCol('--ok'), loose:paintCol('--loose'), none:paintCol('--none')};
   var f=S.fit, nV=p.length/3, seal=(f.mode==='seal');
-  var minGap=1e9, minAt=null, nHit=0, nCov=0, sum=0;
+  var minGap=1e9, minAt=null, nHit=0, nCov=0, sum=0, deepHit=0, deepAt=null;
   /* seal tallies: contact is skin inside the wall, which clearance mode treats
      as a fault and this mode treats as the goal. */
   var nSeal=0, nHot=0, nMargin=0, nOpen=0, deepest=0, worstGap=0;
@@ -1383,35 +1638,63 @@ function analyze(){
      the numbers produced readings like a 65 mm deep press. Derived from the
      thresholds rather than being a third slider to set. */
   var band = Math.max(6, f.press*4, f.leak*4);
+  /* How far the nearest-point search looks. Past the top of your range a point
+     is loose whatever the exact figure, so there is no need to search further
+     than that for it. */
+  var nearR = seal ? band : Math.max(f.maxGap, f.minGap)+2;
+  /* Skin with nothing of the helmet outside it can still be through the
+     helmet, if the head has gone right out past the outer wall. That is
+     caught by looking back into the head for a wall. But only a wall that is
+     actually inside you counts: an ear lobe hanging below the rim found the
+     shell above it the same way, and read as the helmet going 69 mm into the
+     ear. So the look back stops where the ray leaves the head. */
+  var hac=null, probeRes3=[0,0,0,0];
+  function throughAt(x,y,z,nx,ny,nz){
+    var b=ac.ray(x-nx*0.05,y-ny*0.05,z-nz*0.05,-nx,-ny,-nz,f.maxRay,probeRes2);
+    if(!b) return false;
+    if(!hac) hac=new Accel(headTris);
+    return !hac.ray(x-nx*0.05,y-ny*0.05,z-nz*0.05,-nx,-ny,-nz,b[0],probeRes3);
+  }
   for(var i=0;i<nV;i++){
     var k=i*3, x=p[k],y=p[k+1],z=p[k+2], nx=n[k],ny=n[k+1],nz=n[k+2];
     var c, r=ac.ray(x+nx*0.05,y+ny*0.05,z+nz*0.05,nx,ny,nz,f.maxRay,probeRes);
     var buried = r && ac.flip*(r[1]*nx+r[2]*ny+r[3]*nz)>0;
-    if(!buried && !r) buried = !!ac.ray(x-nx*0.05,y-ny*0.05,z-nz*0.05,-nx,-ny,-nz,f.maxRay,probeRes);
+    if(!buried && !r) buried = throughAt(x,y,z,nx,ny,nz);
 
     if(buried){
       nHit++;
-      if(seal){
-        /* How far past the inner wall the skin sits, which is the squash. Cast
-           back into the head: the first surface met going that way is the wall
-           we came through, and the distance to it is the depth.
+      /* How far past the inner wall the skin sits. Cast back into the head:
+         the first surface met going that way is the wall we came through, and
+         the distance to it is the depth. In seal mode that is the squash; for
+         a helmet it is how far the shell goes into you.
 
-           Anything deeper than the band is not a gasket being compressed, it is
-           the mask and the head grossly overlapping, or a point nowhere near
-           the mask at all that the backward ray found something behind. Neither
-           is a seal, so neither is counted or coloured as one. */
-        var ci=ac.ray(x-nx*0.05,y-ny*0.05,z-nz*0.05,-nx,-ny,-nz,f.maxRay,probeRes);
-        var press = ci ? ci[0] : 0;
+         Anything deeper than the band is not a gasket being compressed, it is
+         the mask and the head grossly overlapping, or a point nowhere near
+         the mask at all that the backward ray found something behind. Neither
+         is a seal, so neither is counted or coloured as one. */
+      var ci=ac.ray(x-nx*0.05,y-ny*0.05,z-nz*0.05,-nx,-ny,-nz,f.maxRay,probeRes2);
+      var press = ci ? ci[0] : 0;
+      /* Where the skin runs along the wall rather than into it, the top of an
+         ear for one, that ray travels inside the wall for a long way and came
+         back as 40 mm deep on a helmet pushed 14 mm sideways. When it meets
+         the wall at a glancing angle the nearest point is the better answer. */
+      if(ci && Math.abs(ci[1]*nx+ci[2]*ny+ci[3]*nz)<0.5) press=ac.nearest(x,y,z,press);
+      if(seal){
         if(press>band){ c=C.none; }
         else {
           if(press>deepest) deepest=press;
           nCov++;
           if(press<=f.press){ c=C.ok; nSeal++; } else { c=C.hit; nHot++; }
         }
-      } else c=C.hit;
+      } else {
+        c=C.hit;
+        if(press>deepHit){ deepHit=press; deepAt=[x,y,z]; }
+        if(!deepAt) deepAt=[x,y,z];
+      }
     }
     else if(r){
       var d=r[0];
+      if(d<=nearR) d=ac.nearest(x,y,z,d);
       if(seal){
         /* Past the band is the cavity the mask is meant to leave over your nose
            and mouth. It is not a leak and it is not a fault, so it is not part
@@ -1433,37 +1716,64 @@ function analyze(){
     col[k]=c[0]; col[k+1]=c[1]; col[k+2]=c[2];
   }
   g.attributes.color.needsUpdate=true;
-  matHead.vertexColors=true; matHead.needsUpdate=true;
+  /* Painted, the head goes white underneath so the colours show as themselves.
+     Multiplied by the skin tone they came out muddy and pale. */
+  matHead.color.setHex(0xffffff);
   S.fit.map=true;
-  fitStats={min:(minGap>1e8?0:minGap), hit:nHit/nV, cov:nCov/nV, avg:nCov?sum/nCov:0, pen:nHit,
+  var P=headParams();
+  fitStats={min:(minGap>1e8?0:minGap), hit:nHit/nV, cov:nCov/nV, avg:nCov?sum/nCov:0, pen:seal?0:nHit,
             mode:f.mode, seal:nSeal, hot:nHot, margin:nMargin, open:nOpen,
-            deepest:deepest, worstGap:worstGap, touched:nSeal+nHot, band:band};
-  var P=headParams(), o=[0,0,0,0,0,0], probes=[];
-  if(S.head.src==='measure')
-  [['Crown',0,0.985],['Forehead',0,0.28],['Back',Math.PI,0.22],['Left',Math.PI/2,0.06],['Right',-Math.PI/2,0.06]].forEach(function(q){
+            deepest:deepest, worstGap:worstGap, touched:nSeal+nHot, band:band,
+            deepHit:deepHit, hitWhere:whereOnHead(deepAt,P), minWhere:whereOnHead(minAt,P)};
+  setMarker(seal ? null : (nHit ? deepAt : minAt));
+  var o=[0,0,0,0,0,0], probes=[];
+  /* Spot readings need landmarks, which only the built head has. A helmet is
+     judged at the crown, brow, back and sides; a mask where a seal usually
+     fails, the nose bridge, the cheeks and under the chin. */
+  var spots = seal
+    ? [['Nose bridge',0,-0.12],['Left cheek',0.75,-0.5],['Right cheek',-0.75,-0.5],['Chin',0,-0.95]]
+    : [['Crown',0,0.985],['Forehead',0,0.28],['Back',Math.PI,0.22],['Left side',Math.PI/2,0.06],['Right side',-Math.PI/2,0.06]];
+  if(S.head.src==='measure' && (!seal || S.head.face))
+  spots.forEach(function(q){
     hpn(q[1], q[2], P, o);
     var px=o[0]+o[3]*P.hair, py=o[1]+o[4]*P.hair, pz=o[2]+o[5]*P.hair;
     var rr=ac.ray(px+o[3]*0.05,py+o[4]*0.05,pz+o[5]*0.05,o[3],o[4],o[5],f.maxRay,probeRes);
     var ins = rr ? ac.flip*(rr[1]*o[3]+rr[2]*o[4]+rr[3]*o[5])>0
-                 : !!ac.ray(px-o[3]*0.05,py-o[4]*0.05,pz-o[5]*0.05,-o[3],-o[4],-o[5],f.maxRay,probeRes);
-    probes.push([q[0], ins?'through':(rr?fmtLen(rr[0]):'open')]);
+                 : throughAt(px,py,pz,o[3],o[4],o[5]);
+    var v;
+    if(ins){
+      var back=ac.ray(px-o[3]*0.05,py-o[4]*0.05,pz-o[5]*0.05,-o[3],-o[4],-o[5],f.maxRay,probeRes2);
+      v = seal ? 'pressed '+(back?fmtLen(back[0]):'in') : 'through'+(back?', '+fmtLen(back[0]):'');
+    } else if(rr){
+      var gap=ac.nearest(px,py,pz,rr[0]);
+      v = seal ? fmtLen(gap)+' gap' : fmtLen(gap);
+    } else v = seal ? 'no mask here' : 'open';
+    probes.push([q[0], v]);
   });
   fitStats.probes=probes;
-  renderFitReadout();
+  helmLook();
+  renderFitReadout(); refreshHud();
+  if(quiet) return;
   if(seal){
     var band_n = nSeal+nHot+nMargin+nOpen;
     toast(!band_n ? 'The mask is nowhere near your face'
       : nSeal ? Math.round(nSeal/band_n*100)+'% of the seal is sealing'
       : 'Nothing is sealing: nothing sits in the comfortable press');
   } else {
-    toast(nHit? 'Interference on '+(fitStats.hit*100).toFixed(1)+'% of the head' : 'No interference');
+    toast(nHit ? (deepHit<0.1 ? 'Just touching you at the '+fitStats.hitWhere+'. The white dot marks it.'
+                              : 'Goes through you on '+(fitStats.hit*100).toFixed(1)+'% of the head, deepest '+fmtLen(deepHit)+' at the '+fitStats.hitWhere+'. The white dot marks it.')
+               : (fitStats.min<f.minGap ? 'Not touching, but tighter than you wanted: ' : 'Clear all round. The tightest gap is ')
+                 +fmtLen(fitStats.min)+' at the '+fitStats.minWhere+', marked with a white dot.', 4200);
   }
 }
 function clearMap(){
   if(!headMesh) return;
   var col=headMesh.geometry.attributes.color.array; col.fill(1);
   headMesh.geometry.attributes.color.needsUpdate=true;
+  matHead.color.setHex(0xC4B6A8);
+  setMarker(null);
 }
+function clearFit(){ clearMap(); fitStats=null; clearTimeout(refitT); helmLook(); renderFitReadout(); refreshHud(); }
 
 /* ============================ section + slice inspector ============================ */
 var secTimer=null;
@@ -1480,11 +1790,19 @@ function updateSection(){
   var nrm=[0,0,0]; nrm[s.axis]= s.flip?1:-1;
   clip.set(new T.Vector3(nrm[0],nrm[1],nrm[2]), s.flip? -s.pos : s.pos);
   var planes = s.on?[clip]:[];
-  matHead.clippingPlanes=planes; matHelm.clippingPlanes=planes;
-  matHead.needsUpdate=true; matHelm.needsUpdate=true;
+  matHead.clippingPlanes=planes; matHelm.clippingPlanes=planes; matHelmBack.clippingPlanes=planes;
+  markMat.clippingPlanes=planes; markMat.needsUpdate=true;
+  matHead.needsUpdate=true; matHelm.needsUpdate=true; matHelmBack.needsUpdate=true;
   while(contours.children.length){ var c=contours.children.pop(); c.geometry.dispose(); }
   var ins=document.getElementById('inspect');
+  refreshHud();
   if(!s.on){ ins.hidden=true; return; }
+  /* On a phone the drawing would cover the whole view, so it opens folded to
+     the two readings until someone asks for it. */
+  if(ins.hidden && window.innerWidth<=720 && !ins.dataset.touched){
+    ins.classList.add('min');
+    var mb=document.getElementById('minInspect'); mb.setAttribute('aria-expanded','false'); mb.innerHTML='+';
+  }
   if(!helmTris && helmetMesh) helmTris=worldTris(helmetMesh);
   var hLoops = headTris? chainLoops(sliceTris(headTris, s.axis, s.pos)) : [];
   var mLoops = helmTris? chainLoops(sliceTris(helmTris, s.axis, s.pos)) : [];
@@ -1507,13 +1825,19 @@ function addContour(loops, mat){
 }
 function draw2D(hL,mL){
   var cv=document.getElementById('slice2d'), ctx=cv.getContext('2d');
-  var w=cv.width, h=cv.height;
+  /* Sized from the box it is shown in. It had a fixed 420 by 300 drawing
+     buffer inside a box of a different shape, so every slice came out
+     squashed, and worse on a phone. */
+  var w=cv.clientWidth||236, h=cv.clientHeight||150, dpr=Math.min(window.devicePixelRatio||1,2);
+  if(cv.width!==Math.round(w*dpr) || cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,w,h);
+  var gapEl=document.getElementById('sliceGap'), perEl=document.getElementById('slicePerim');
   var all=hL.concat(mL);
-  if(!all.length){ document.getElementById('sliceGap').textContent='—'; document.getElementById('slicePerim').textContent='—'; return; }
+  if(!all.length){ gapEl.textContent='n/a'; perEl.textContent='n/a'; return; }
   var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   all.forEach(function(L){ L.forEach(function(p){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]); }); });
-  var pad=16, k=Math.min((w-pad*2)/Math.max(1,x1-x0), (h-pad*2)/Math.max(1,y1-y0));
+  var pad=10, k=Math.min((w-pad*2)/Math.max(1,x1-x0), (h-pad*2)/Math.max(1,y1-y0));
   var cx=(x0+x1)/2, cy=(y0+y1)/2;
   function px(p){ return [w/2+(p[0]-cx)*k, h/2-(p[1]-cy)*k]; }
   var css=getComputedStyle(document.documentElement);
@@ -1524,32 +1848,58 @@ function draw2D(hL,mL){
   }
   mL.forEach(function(L){ stroke(L, css.getPropertyValue('--accent').trim()||'#E8A317', 1.6); });
   hL.forEach(function(L){ stroke(L, css.getPropertyValue('--ok').trim()||'#2BC0A4', 1.6); });
-  // tightest point between head skin and the helmet's inner wall
-  var gap='—', per='—';
-  var mi = pickLoop(mL,'inner');
-  if(mi>=0 && hL.length){
-    var ML=mL[mi], best=1e9, bp=null, through=false;
+  /* Tightest point between the skin and the helmet in this plane.
+
+     A cut through a face or ear opening does not give an inner and an outer
+     wall. It gives one C-shaped outline round the material, with the head
+     sitting in the mouth of the C. The old reading took that outline as the
+     inside wall, so the whole head counted as outside it, which read as going
+     through you, and its length was both walls added together.
+
+     So: the skin is in the helmet if it is inside the material, which is an
+     odd number of outlines deep. It is also through if there is a wall that
+     goes all the way round the head here and the skin is outside it. The gap
+     is to the nearest outline of any kind. */
+  var gap='n/a', per='n/a';
+  if(mL.length && hL.length){
+    var hb=hL[pickLoop(hL,'outer')], hc=[0,0];
+    hb.forEach(function(p){ hc[0]+=p[0]; hc[1]+=p[1]; }); hc[0]/=hb.length; hc[1]/=hb.length;
+    var wall=-1, wallA=1e30;
+    mL.forEach(function(L,i){ if(pointInLoop(L,hc[0],hc[1])){ var a=Math.abs(loopArea(L)); if(a<wallA){ wallA=a; wall=i; } } });
+    var best=1e9, bp=null, tp=null, tDeep=-1;
     hL.forEach(function(L){ L.forEach(function(p){
-      var d=distToLoop(ML,p[0],p[1]);
-      var out=!pointInLoop(ML,p[0],p[1]);
-      if(out) through=true;
-      if(d<best){ best=d; bp=p; }
+      var deep=0, j;
+      for(j=0;j<mL.length;j++) if(pointInLoop(mL[j],p[0],p[1])) deep++;
+      var near=1e9;
+      for(j=0;j<mL.length;j++){ var d=distToLoop(mL[j],p[0],p[1]); if(d<near) near=d; }
+      if(deep%2===1 || (wall>=0 && !pointInLoop(mL[wall],p[0],p[1]))){ if(near>tDeep){ tDeep=near; tp=p; } return; }
+      if(near<best){ best=near; bp=p; }
     }); });
-    if(bp){
-      var q=px(bp);
-      ctx.beginPath(); ctx.arc(q[0],q[1],3.2,0,TAU);
-      ctx.fillStyle= through? (css.getPropertyValue('--hit').trim()||'#F0574A') : (css.getPropertyValue('--ink2').trim()||'#888');
+    var q=tp||bp;
+    if(q){
+      var qq=px(q);
+      ctx.beginPath(); ctx.arc(qq[0],qq[1],3.4,0,TAU);
+      ctx.fillStyle= tp ? (css.getPropertyValue('--hit').trim()||'#F0574A') : (css.getPropertyValue('--ink').trim()||'#888');
       ctx.fill();
-      gap = through? 'through' : fmtLen(best);
+      gap = tp ? 'through' : fmtLen(best);
     }
-    per = fmtLen(loopPerim(ML),0);
+    per = wall>=0 ? fmtLen(loopPerim(mL[wall]),0) : 'open here';
   }
-  document.getElementById('sliceGap').textContent=gap;
-  document.getElementById('slicePerim').textContent=per;
+  gapEl.textContent=gap;
+  perEl.textContent=per;
 }
 
 /* ============================ rings ============================ */
 var ringInfo=null;
+/* The head as drawn, hair allowance included, around at one height. This is
+   what a helmet ring has to clear there. The tape measurement only describes
+   the brow, so comparing a ring at any other height against it says nothing. */
+function headLoopAt(y){
+  if(!headTris) return null;
+  var loops=chainLoops(sliceTris(headTris, 1, y));
+  return loops.length ? loops[pickLoop(loops,'outer')] : null;
+}
+function headGirthAt(y){ var L=headLoopAt(y); return L ? loopPerim(L) : 0; }
 function ringContour(){
   var src = S.ring.src==='head'? headTris : (helmTris || (helmetMesh?(helmTris=worldTris(helmetMesh)):null));
   if(!src){ ringInfo=null; renderRingReadout(); return null; }
@@ -1557,19 +1907,37 @@ function ringContour(){
   if(!loops.length){ ringInfo=null; renderRingReadout(); return null; }
   var pick = S.ring.loop>=0 && S.ring.loop<loops.length ? S.ring.loop : pickLoop(loops, S.ring.src==='head'?'outer':'inner');
   var L = loopCCW(simplifyLoop(loops[pick], 0.6));
-  if(S.ring.extra>0) L = offsetLoop(L, -S.ring.extra);
-  ringInfo={perim:loopPerim(L), loops:loops.length, pick:pick, head:headGirthAt(S.ring.y)};
+  /* Padding goes where the foam goes. In a helmet that is inside the wall, so
+     it comes off the ring. Round a head it goes on the outside, so it is added;
+     taking it off there, as this used to, made a padded head ring smaller. */
+  if(S.ring.extra>0) L = offsetLoop(L, S.ring.src==='head' ? S.ring.extra : -S.ring.extra);
+  var info={perim:loopPerim(L), loops:loops.length, pick:pick, head:0};
+  if(S.ring.src==='helm'){
+    var HL=headLoopAt(S.ring.y);
+    if(HL){
+      info.head=loopPerim(HL);
+      var cx=0, cz=0; HL.forEach(function(p){ cx+=p[0]; cz+=p[1]; }); cx/=HL.length; cz/=HL.length;
+      /* A ring that does not go round the head is a slice through an opening,
+         and would print as a C. */
+      info.open=!pointInLoop(L,cx,cz);
+      if(!info.open){
+        /* The tightest point, and where. The average room around is what the
+           length difference gives, and it hid a ring that pressed on the
+           temples while being roomy front and back. */
+        var best=1e9, bp=null, tp=null, deep=-1;
+        HL.forEach(function(p){
+          var d=distToLoop(L,p[0],p[1]);
+          if(!pointInLoop(L,p[0],p[1])){ if(d>deep){ deep=d; tp=p; } return; }
+          if(d<best){ best=d; bp=p; }
+        });
+        info.through=!!tp; info.depth=deep; info.tight=best;
+        var at=tp||bp; info.where= at ? dirWord(at[0],at[1]) : '';
+      }
+    }
+  }
+  ringInfo=info;
   renderRingReadout();
   return L;
-}
-/* The head as drawn, hair allowance included, around at one height. This is
-   what a helmet ring has to clear there. The tape measurement only describes
-   the brow, so comparing a ring at any other height against it says nothing. */
-function headGirthAt(y){
-  if(!headTris) return 0;
-  var loops=chainLoops(sliceTris(headTris, 1, y));
-  if(!loops.length) return 0;
-  return loopPerim(loops[pickLoop(loops,'outer')]);
 }
 function buildRing(preview){
   var L=ringContour();
@@ -1819,12 +2187,17 @@ function toast(msg,ms){
   clearTimeout(toastT); toastT=setTimeout(function(){ t.classList.remove('on'); }, ms||2400);
 }
 function busy(on){ document.getElementById('busy').classList.toggle('on',!!on); }
-var fields=[];
+var fields=[], fieldN=0;
+function unitWord(u){ return u==='mm' ? (S.units==='in'?'inches':'millimetres') : (u==='%'?'percent':(u==='°'?'degrees':'')); }
 function addSlider(parent,cfg){
+  /* A real label for the slider and a name for the number box. Both inputs
+     were announced as nothing more than "slider" and "edit text", forty times
+     over, with no way to tell which was which. */
+  var id='f'+(++fieldN);
   var f=h('div','fld',parent), lab=h('div','lab',f);
-  h('span',null,lab,cfg.label);
+  var l=h('label',null,lab,cfg.label); l.htmlFor=id;
   var row=h('div','row',f);
-  var r=document.createElement('input'); r.type='range'; r.min=cfg.min; r.max=cfg.max; r.step=cfg.step||1;
+  var r=document.createElement('input'); r.type='range'; r.min=cfg.min; r.max=cfg.max; r.step=cfg.step||1; r.id=id;
   var num=document.createElement('input'); num.type='text'; num.className='num'; num.inputMode='decimal';
   row.appendChild(r); row.appendChild(num);
   var u=h('span','unit',row,'');
@@ -1832,9 +2205,11 @@ function addSlider(parent,cfg){
                                            : (Math.round(v*10)/10).toString(); }
   function parse(s){ var v=parseFloat(s); if(isNaN(v)) return null;
     return cfg.unit==='mm' && S.units==='in' ? v*25.4 : v; }
+  function speak(){ r.setAttribute('aria-valuetext', num.value+' '+unitWord(cfg.unit)); }
   function sync(){ var v=cfg.get(); r.value=v; num.value=disp(v);
-    u.textContent = cfg.unit==='mm' ? (S.units==='in'?'in':'mm') : (cfg.unit||''); }
-  r.addEventListener('input',function(){ cfg.set(+r.value); num.value=disp(+r.value); if(cfg.on) cfg.on(); });
+    u.textContent = cfg.unit==='mm' ? (S.units==='in'?'in':'mm') : (cfg.unit||'');
+    num.setAttribute('aria-label', cfg.label+(cfg.unit?', '+unitWord(cfg.unit):'')); speak(); }
+  r.addEventListener('input',function(){ cfg.set(+r.value); num.value=disp(+r.value); speak(); if(cfg.on) cfg.on(); });
   num.addEventListener('change',function(){ var v=parse(num.value);
     if(v==null){ sync(); return; } v=clamp(v,+cfg.min,+cfg.max); cfg.set(v); sync(); if(cfg.on) cfg.on(); });
   sync(); fields.push(sync);
@@ -1863,7 +2238,9 @@ function readout(parent,rows){
 var openState={};
 function group(title,tag){
   var d=h('details','grp',document.getElementById('panel'));
-  d.open = openState[title]!==undefined ? openState[title] : (title==='Head'||title==='Helmet');
+  /* Fit check open from the start. It is what the page is for, and it used to
+     sit folded away under twenty five other controls. */
+  d.open = openState[title]!==undefined ? openState[title] : (title==='Head'||title==='Helmet'||title==='Fit check');
   d.addEventListener('toggle',function(){ openState[title]=d.open; });
   var s=h('summary',null,d,title);
   if(tag) h('span','tag',s,tag);
@@ -1871,15 +2248,46 @@ function group(title,tag){
 }
 
 /* ============================ panel ============================ */
+/* A question the page needs answering about a file it has just loaded, shown
+   in that file's group until it is answered. */
+var asks={head:null, helm:null};
+function askBox(parent,which){
+  var a=asks[which]; if(!a) return;
+  var d=h('div','ask',parent); h('div',null,d,a.text);
+  var r=h('div','rowbtn',d);
+  a.btns.forEach(function(b,i){ btn(r,b[0],function(){ asks[which]=null; b[1](); buildUI(); }, i===0?'sm primary':'sm'); });
+}
+function scaleText(){
+  var hm=S.helm, out=[], f=function(v){ return Math.round(v*10)/10; };
+  if(Math.abs(hm.scale-100)>0.01) out.push(f(hm.scale)+'%');
+  if(hm.axes && (hm.sx!==100||hm.sy!==100||hm.sz!==100)) out.push('w '+f(hm.sx)+' h '+f(hm.sy)+' l '+f(hm.sz));
+  return out.join(', ');
+}
+function fitTweak(){ persist(); refit(); }
+function openHelpAt(id){
+  var d=document.getElementById('help'); if(!d.open) d.showModal();
+  var el=document.getElementById(id); if(el) el.scrollIntoView({block:'start'});
+}
 function buildUI(){
   var panel=document.getElementById('panel');
   panel.innerHTML=''; fields=[];
 
+  if(seenFrom!==null){
+    var nb=h('div','ask',panel);
+    var t='Headfit has changed since you were last here'+(seenFrom?', from v'+seenFrom:'')+' to v'+APP_VERSION+'.';
+    if(!seenFrom || verCmp(seenFrom,'0.9.0')<0) t+=' If you sized a test ring before 0.9.0, check it again: readings above the brow were wrong.';
+    if(!seenFrom || verCmp(seenFrom,'0.9.1')<0) t+=' Circumference alone sets the size now, so check its box still says what you taped.';
+    h('div',null,nb,t);
+    var nr=h('div','rowbtn',nb);
+    btn(nr,'What changed',function(){ openHelpAt('notes'); },'sm');
+    btn(nr,'Got it',function(){ markSeen(); buildUI(); },'sm');
+  }
+
   /* ---- head ---- */
-  var b=group('Head', S.head.src==='measure'?'built':'loaded');
+  var b=group('Head', S.head.src==='measure'?'built':'scan');
   seg(b,[['measure','Measurements'],['file','Loaded scan']],function(){return S.head.src;},function(v){
     if(v==='file'){ pickFile('head'); return; }
-    S.head.src='measure'; rebuildHead(); buildUI();
+    S.head.src='measure'; rebuildHead(); buildUI(); persist();
   });
   /* Above the measurements rather than buried with the save buttons, because
      it is a label for this head and not a setting for the export. */
@@ -1894,12 +2302,12 @@ function buildUI(){
      it, which also quietly says an informal name is fine. */
   nameIn.type='text'; nameIn.placeholder='Mine'; nameIn.maxLength=48;
   nameIn.value=S.name||'';
-  nameIn.addEventListener('input',function(){ S.name=nameIn.value; persist(); refreshHud(); });
+  nameIn.addEventListener('input',function(){ adoptHead(); S.name=nameIn.value; persist(); refreshHud(); });
   h('div','hint',nameWrap,'Names anything you save, so three heads in a downloads folder stay apart.');
   if(location.hash) btn(h('div','rowbtn',nameWrap),'Back to my head',backToMine,'sm');
 
   if(S.head.src==='measure'){
-    h('div','hint',b,'Tape around the head just above the brow, then the two calliper spans. Help explains where each one goes.');
+    h('div','hint',b,'Tape around the head just above the brow. Then the two straight spans, front to back and side to side; two hardback books and a ruler will do. Help shows where each one goes.');
     /* Somewhere to start. Nobody knows what 196 mm front to back is supposed to
        feel like, and a blank set of sliders is a worse first minute than a
        plausible head you can pull towards your own. Deliberately labelled as
@@ -1921,18 +2329,26 @@ function buildUI(){
      ['Alien',{C:648,L:212,W:186,Hc:152,Hf:98,neck:22,ears:false,hair:0,
                face:true,noseP:4,noseW:16,noseD:42,chinP:16,chinW:26,browP:0}]
     ].forEach(function(p){
-      btn(ex,p[0],function(){ Object.assign(S.head,p[1]); onHead(); buildUI(); },'sm');
+      btn(ex,p[0],function(){
+        Object.assign(S.head,p[1]); onHead(); buildUI();
+        /* One click replaces every measurement you typed, so say how to get
+           them back rather than ask first. */
+        toast(p[0]+' example loaded. Undo brings your measurements back.',3600);
+      },'sm');
     });
     h('div','hint',b,'Example heads to adjust from, not measurements of anyone real.');
     var sh=h('div','rowbtn',b);
     btn(sh,'Copy a link to this head',copyShareLink,'sm');
+    /* Circumference is the size. The two spans only set the shape: the head is
+       scaled until the brow ring matches the tape whatever they say. Each of
+       them used to rewrite the circumference as well, so typing the spans
+       after the tape quietly threw the tape measurement away. */
     addSlider(b,{label:'Circumference',unit:'mm',min:420,max:700,step:1,get:function(){return S.head.C;},
-      set:function(v){ var k=v/ringPerim(S.head.W/2,S.head.L*0.465,S.head.L*0.535);
-        S.head.L*=k; S.head.W*=k; S.head.C=v; },on:onHead});
+      set:function(v){ S.head.C=v; },on:onHead});
     addSlider(b,{label:'Front to back',unit:'mm',min:150,max:250,step:0.5,get:function(){return S.head.L;},
-      set:function(v){ S.head.L=v; S.head.C=ringPerim(S.head.W/2,v*0.465,v*0.535); },on:onHead});
+      set:function(v){ S.head.L=v; },on:onHead});
     addSlider(b,{label:'Side to side',unit:'mm',min:110,max:200,step:0.5,get:function(){return S.head.W;},
-      set:function(v){ S.head.W=v; S.head.C=ringPerim(v/2,S.head.L*0.465,S.head.L*0.535); },on:onHead});
+      set:function(v){ S.head.W=v; },on:onHead});
     addSlider(b,{label:'Brow to top of head',unit:'mm',min:60,max:160,step:0.5,get:function(){return S.head.Hc;},
       set:function(v){ S.head.Hc=v; },on:onHead});
     addSlider(b,{label:'Brow to chin',unit:'mm',min:70,max:180,step:0.5,get:function(){return S.head.Hf;},
@@ -1967,25 +2383,34 @@ function buildUI(){
       addSlider(b,{label:'Brow and temples',unit:'mm',min:0,max:14,step:0.5,get:function(){return S.head.browP;},
         set:function(v){ S.head.browP=v; },on:onHead});
     }
-    var sel=h('select',null,b); ['Draft','Standard','Fine'].forEach(function(n,i){
-      var o=h('option',null,sel,n+' mesh'); o.value=i; });
+    var mw=h('div','fld',b);
+    var ml=h('label',null,mw,'Head mesh detail');
+    var sel=h('select',null,ml); ['Draft','Standard','Fine'].forEach(function(n,i){
+      var o=h('option',null,sel,n); o.value=i; });
     sel.value=S.head.res;
     sel.addEventListener('change',function(){ S.head.res=+sel.value; onHead(); });
+    h('div','hint',mw,'Fine is slower to analyse, and catches narrow pads and ribs that Standard can step between.');
     var headBox=h('div',null,b); headBox.id='headStats';
     renderHeadStats();
   } else {
-    h('div','hint',b,(S.head.fileName||'Loaded mesh')+' — measurements are ignored while a scan is loaded.');
-    btn(b,'Back to measurements',function(){ S.head.src='measure'; rebuildHead(); buildUI(); });
+    h('div','hint',b,(S.head.fileName||'Loaded scan')+'. The measurements are ignored while a scan is loaded.');
+    askBox(b,'head');
+    var rs=h('div','rowbtn',b);
+    btn(rs,'Stand it upright',function(){ turnScan('x'); },'sm');
+    btn(rs,'Turn a quarter',function(){ turnScan('y'); },'sm');
+    h('div','hint',b,'Scans often arrive lying down or facing sideways. These turn it, and it is centred under your crown each time. The face should end up towards the front view.');
+    btn(h('div','rowbtn',b),'Back to measurements',function(){ S.head.src='measure'; asks.head=null; rebuildHead(); buildUI(); persist(); });
   }
 
   /* ---- helmet ---- */
-  b=group('Helmet', S.helm.src==='shell'?'generated':'file');
+  var sc=scaleText();
+  b=group('Helmet', (S.helm.src==='shell'?'generated':'file')+(sc?', scaled':''));
   seg(b,[['shell','Generated shell'],['file','Load STL / OBJ']],function(){return S.helm.src;},function(v){
     if(v==='file'){ pickFile('helm'); return; }
-    S.helm.src='shell'; rebuildShell(); buildUI();
+    S.helm.src='shell'; asks.helm=null; rebuildShell(); applyHelmTransform(); buildUI(); persist();
   });
   if(S.helm.src==='shell'){
-    h('div','hint',b,'A shell offset from your head — a stand-in until you load a real helmet.');
+    h('div','hint',b,'A shell offset from your head, a stand-in until you load a real helmet.');
     addSlider(b,{label:'Inside clearance',unit:'mm',min:0,max:40,step:0.5,get:function(){return S.helm.pad;},
       set:function(v){ S.helm.pad=v; },on:onShell});
     addSlider(b,{label:'Wall thickness',unit:'mm',min:1,max:20,step:0.5,get:function(){return S.helm.thick;},
@@ -1996,16 +2421,22 @@ function buildUI(){
       set:function(v){ S.helm.rise=v; },on:onShell});
   } else {
     h('div','hint',b,S.helm.fileName||'Loaded mesh');
-    btn(b,'Replace file',function(){ pickFile('helm'); });
-    btn(b,'Back to generated shell',function(){ S.helm.src='shell'; rebuildShell(); buildUI(); });
+    askBox(b,'helm');
+    addToggle(b,'Stand it upright (file saved with Z up)',function(){return !!S.helm.zup;},
+      function(v){ S.helm.zup=v; centreHelmet(); });
+    var rf=h('div','rowbtn',b);
+    btn(rf,'Replace file',function(){ pickFile('helm'); },'sm');
+    btn(rf,'Back to generated shell',function(){ S.helm.src='shell'; S.helm.zup=false; asks.helm=null; rebuildShell(); applyHelmTransform(); buildUI(); persist(); },'sm');
   }
-  h('div','hint',b,'Position');
+  h('div','hint',b,'Position, from the middle of your head');
   addSlider(b,{label:'Left / right',unit:'mm',min:-120,max:120,step:0.5,get:function(){return S.helm.px;},set:function(v){S.helm.px=v;},on:onHelm});
   addSlider(b,{label:'Up / down',unit:'mm',min:-150,max:150,step:0.5,get:function(){return S.helm.py;},set:function(v){S.helm.py=v;},on:onHelm});
   addSlider(b,{label:'Front / back',unit:'mm',min:-150,max:150,step:0.5,get:function(){return S.helm.pz;},set:function(v){S.helm.pz=v;},on:onHelm});
-  addSlider(b,{label:'Pitch',unit:'°',min:-60,max:60,step:0.5,get:function(){return S.helm.rx;},set:function(v){S.helm.rx=v;},on:onHelm});
-  addSlider(b,{label:'Yaw',unit:'°',min:-180,max:180,step:0.5,get:function(){return S.helm.ry;},set:function(v){S.helm.ry=v;},on:onHelm});
-  addSlider(b,{label:'Roll',unit:'°',min:-60,max:60,step:0.5,get:function(){return S.helm.rz;},set:function(v){S.helm.rz=v;},on:onHelm});
+  /* All the way round. A file saved lying on its back needed 90 and these
+     stopped at 60, so there was no way to stand one up at all. */
+  addSlider(b,{label:'Tip forward / back',unit:'°',min:-180,max:180,step:0.5,get:function(){return S.helm.rx;},set:function(v){S.helm.rx=v;},on:onHelm});
+  addSlider(b,{label:'Turn',unit:'°',min:-180,max:180,step:0.5,get:function(){return S.helm.ry;},set:function(v){S.helm.ry=v;},on:onHelm});
+  addSlider(b,{label:'Tilt sideways',unit:'°',min:-180,max:180,step:0.5,get:function(){return S.helm.rz;},set:function(v){S.helm.rz=v;},on:onHelm});
   addSlider(b,{label:'Scale',unit:'%',min:20,max:400,step:0.5,get:function(){return S.helm.scale;},set:function(v){S.helm.scale=v;},on:onHelm});
   /* A test ring only says anything about width and length, so the answer to
      a tight ring is usually to scale those and leave the height alone. */
@@ -2018,102 +2449,102 @@ function buildUI(){
     h('div','note',b,'On top of Scale, and along your head rather than the helmet, so they mean the same thing however it is turned. '+
       'A ring only tells you about width and length. Leave height at 100 unless a front to back section says the crown needs it.');
   }
-  addSlider(b,{label:'See-through',unit:'%',min:8,max:100,step:1,get:function(){return S.helm.opacity;},set:function(v){S.helm.opacity=v;},on:onHelm});
+  addSlider(b,{label:'Helmet opacity',unit:'%',min:8,max:100,step:1,get:function(){return S.helm.opacity;},set:function(v){S.helm.opacity=v;},on:onHelm});
   addToggle(b,'Wireframe',function(){return S.helm.wire;},function(v){ S.helm.wire=v; onHelm(); });
   addToggle(b,'Show helmet',function(){return S.helm.show;},function(v){ S.helm.show=v; onHelm(); });
   var rb=h('div','rowbtn',b);
   btn(rb,'Centre on head',centreHelmet,'sm');
-  btn(rb,'Reset placement',function(){ Object.assign(S.helm,{px:0,py:0,pz:0,rx:0,ry:0,rz:0}); onHelm(); buildUI(); },'sm');
+  btn(rb,'Reset placement',function(){
+    Object.assign(S.helm,{px:0,py:0,pz:0,rx:0,ry:0,rz:0,scale:100,sx:100,sy:100,sz:100});
+    centreHelmet();
+  },'sm');
 
   /* ---- fit ---- */
+  /* In the order you use it: what you are checking, how much room you want,
+     then the button. Analyse used to sit above the settings it depends on. */
   b=group('Fit check');
-  var rb2=h('div','rowbtn',b);
-  btn(rb2,'Analyse fit',function(){ busy(true); setTimeout(function(){ try{ analyze(); } finally { busy(false); } },30); },'primary');
-  btn(rb2,'Clear paint',function(){ clearMap(); fitStats=null; renderFitReadout(); },'sm');
-  /* A helmet and a mask want opposite things from the same measurement, so the
-     mode decides what the colours mean rather than changing how anything is
-     measured. */
   seg(b,[['clear','Helmet'],['seal','Mask seal']],function(){return S.fit.mode;},function(v){
     S.fit.mode=v;
-    if(fitStats){ clearMap(); fitStats=null; }
+    var had=!!fitStats;
     /* The gasket belongs to seal mode, and leaving it hanging in the scene
        after its panel has gone is a mesh nobody can reach to turn off. Cleared
        before persisting, not after, or a reload brings it back with no panel. */
     if(v!=='seal' && S.seal.show){ S.seal.show=false; previewSeal(); }
     persist();
-    buildUI(); renderFitReadout();
+    buildUI();
+    if(had) analyze(true); else renderFitReadout();
   });
   if(S.fit.mode==='seal'){
     h('div','hint',b,'A mask seals by pressing into you a little. Green is that press, red is too much of it, and anything not touching is a way out for air.');
-    addSlider(b,{label:'Comfortable press, up to',unit:'mm',min:0.2,max:8,step:0.1,get:function(){return S.fit.press;},set:function(v){S.fit.press=v;},on:persist});
-    addSlider(b,{label:'Call it a leak past',unit:'mm',min:0.1,max:6,step:0.1,get:function(){return S.fit.leak;},set:function(v){S.fit.leak=v;},on:persist});
+    if(S.head.src==='measure' && !S.head.face){
+      var fw=h('div','note warn',b,'The built head has no nose or chin yet, so a seal reading is against a smooth egg. ');
+      btn(h('div','rowbtn',fw),'Add a nose and chin',function(){ S.head.face=true; onHead(); buildUI(); },'sm');
+    }
+    addSlider(b,{label:'Comfortable press, up to',unit:'mm',min:0.2,max:8,step:0.1,get:function(){return S.fit.press;},set:function(v){S.fit.press=v;},on:fitTweak});
+    addSlider(b,{label:'Call it a leak past',unit:'mm',min:0.1,max:6,step:0.1,get:function(){return S.fit.leak;},set:function(v){S.fit.leak=v;},on:fitTweak});
   } else {
-    addSlider(b,{label:'Comfortable gap, from',unit:'mm',min:0,max:30,step:0.5,get:function(){return S.fit.minGap;},set:function(v){S.fit.minGap=v;},on:persist});
-    addSlider(b,{label:'up to',unit:'mm',min:2,max:60,step:0.5,get:function(){return S.fit.maxGap;},set:function(v){S.fit.maxGap=v;},on:persist});
+    addSlider(b,{label:'Comfortable gap, from',unit:'mm',min:0,max:30,step:0.5,get:function(){return S.fit.minGap;},set:function(v){S.fit.minGap=v;},on:fitTweak});
+    addSlider(b,{label:'up to',unit:'mm',min:2,max:60,step:0.5,get:function(){return S.fit.maxGap;},set:function(v){S.fit.maxGap=v;},on:fitTweak});
   }
+  var rb2=h('div','rowbtn',b);
+  btn(rb2,'Analyse fit',function(){ busy(true); setTimeout(function(){ try{ analyze(); } finally { busy(false); } },30); },'primary');
+  btn(rb2,'Clear paint',clearFit,'sm');
+  /* Same colour, same row, in both modes. What each colour means still changes
+     with the mode, because a helmet and a mask want opposite things, so the
+     title says which reading you are looking at. */
+  var seal=S.fit.mode==='seal';
   var lg=h('div','legend',b);
-  (S.fit.mode==='seal'
-    ? [['ok','Sealing, pressed in gently'],['hit','Pressing too hard'],['tight','Barely touching, may leak'],
-       ['loose','Open, a cavity or a gap'],['none','No mask over this']]
-    : [['hit','Shell passes through you'],['tight','Tighter than your minimum'],['ok','Inside your range'],
-       ['loose','Looser than your range'],['none','No shell overhead']]
-  ).forEach(function(r){
-    var sw=h('span','sw',lg); sw.style.background='var(--'+r[0]+')'; h('span',null,lg,r[1]);
+  h('div','lt',lg, seal ? 'Mask seal colours' : 'Helmet colours');
+  var words = seal
+    ? {hit:'Pressing too hard', tight:'Nearly touching, may leak', ok:'Sealing, a gentle press', loose:'Open, a gap', none:'Not near the mask'}
+    : {hit:'Goes through you', tight:'Closer than your comfortable gap', ok:'Inside your comfortable range', loose:'Roomier than your range', none:'Nothing within '+fmtLen(S.fit.maxRay,0)};
+  ['hit','tight','ok','loose','none'].forEach(function(k){
+    var sw=h('span','sw',lg); sw.style.background='var(--'+k+')'; h('span',null,lg,words[k]);
   });
   var fitBox=h('div',null,b); fitBox.id='fitBox';
   renderFitReadout();
 
+  /* The gasket is the mask's answer to a test ring, so in seal mode it comes
+     straight after the fit check instead of four groups further down. */
+  if(seal) buildSealGroup();
+
   /* ---- section ---- */
   b=group('Section');
   addToggle(b,'Cut through both parts',function(){return S.sec.on;},function(v){ S.sec.on=v; scheduleSection(); persist(); });
-  seg(b,[[0,'Left–right'],[1,'Horizontal'],[2,'Front–back']],function(){return S.sec.axis;},function(v){
-    S.sec.axis=v; S.sec.on=true; scheduleSection(); buildUI(); });
-  addSlider(b,{label:'Cut position',unit:'mm',min:-250,max:250,step:0.5,get:function(){return S.sec.pos;},
-    set:function(v){ S.sec.pos=v; },on:function(){ S.sec.on=true; scheduleSection(); }});
-  addToggle(b,'Keep the other half',function(){return S.sec.flip;},function(v){ S.sec.flip=v; scheduleSection(); });
-  addToggle(b,'Outline the cut',function(){return S.sec.contour;},function(v){ S.sec.contour=v; scheduleSection(); });
-  h('div','note',b,'The panel on the viewport measures the tightest point between your skin and the helmet wall in this plane.');
+  h('div','hint',b,'Which way the cut moves');
+  seg(b,[[0,'Left / right'],[1,'Up / down'],[2,'Front / back']],function(){return S.sec.axis;},function(v){
+    S.sec.axis=v; S.sec.on=true; scheduleSection(); persist(); buildUI(); });
+  addSlider(b,{label: S.sec.axis===1 ? 'Cut height, above the brow' : (S.sec.axis===0 ? 'Cut position, left of centre' : 'Cut position, in front of centre'),
+    unit:'mm',min:-250,max:250,step:0.5,get:function(){return S.sec.pos;},
+    set:function(v){ S.sec.pos=v; },on:function(){ S.sec.on=true; scheduleSection(); persist(); }});
+  addToggle(b,'Keep the other half',function(){return S.sec.flip;},function(v){ S.sec.flip=v; scheduleSection(); persist(); });
+  addToggle(b,'Outline the cut',function(){return S.sec.contour;},function(v){ S.sec.contour=v; scheduleSection(); persist(); });
+  if(S.sec.axis===1) btn(h('div','rowbtn',b),'Make a test ring at this height',function(){
+    S.ring.y=clamp(S.sec.pos,-160,140); openState['Test rings']=true; persist(); buildUI(); previewRing();
+  },'sm');
+  h('div','note',b,'The slice panel on the view gives the tightest point between your skin and the helmet in this plane.');
 
   /* ---- rings ---- */
   b=group('Test rings');
   h('div','hint',b,'A thin slice of the helmet wall you can print in minutes and try on.');
-  seg(b,[['helm','From helmet'],['head','From head']],function(){return S.ring.src;},function(v){ S.ring.src=v; buildUI(); previewRing(); });
-  addSlider(b,{label:'Height on the head',unit:'mm',min:-160,max:140,step:0.5,get:function(){return S.ring.y;},
-    set:function(v){ S.ring.y=v; },on:previewRing});
-  addSlider(b,{label:'Ring wall',unit:'mm',min:1,max:12,step:0.2,get:function(){return S.ring.wall;},set:function(v){S.ring.wall=v;},on:previewRing});
-  addSlider(b,{label:'Ring depth',unit:'mm',min:2,max:40,step:0.5,get:function(){return S.ring.h;},set:function(v){S.ring.h=v;},on:previewRing});
-  addSlider(b,{label:'Extra padding allowance',unit:'mm',min:0,max:25,step:0.5,get:function(){return S.ring.extra;},set:function(v){S.ring.extra=v;},on:previewRing});
+  seg(b,[['helm','From helmet'],['head','From head']],function(){return S.ring.src;},function(v){ S.ring.src=v; persist(); buildUI(); previewRing(); });
+  var ringOn=function(){ previewRing(); persist(); };
+  addSlider(b,{label:'Height above the brow',unit:'mm',min:-160,max:140,step:0.5,get:function(){return S.ring.y;},
+    set:function(v){ S.ring.y=v; },on:ringOn});
+  addSlider(b,{label:'Ring wall',unit:'mm',min:1,max:12,step:0.2,get:function(){return S.ring.wall;},set:function(v){S.ring.wall=v;},on:ringOn});
+  addSlider(b,{label:'Ring depth',unit:'mm',min:2,max:40,step:0.5,get:function(){return S.ring.h;},set:function(v){S.ring.h=v;},on:ringOn});
+  addSlider(b,{label:'Padding allowance',unit:'mm',min:0,max:25,step:0.5,get:function(){return S.ring.extra;},set:function(v){S.ring.extra=v;},on:ringOn});
+  /* There are two allowances on this page and they stack, which nothing used
+     to say. */
+  h('div','hint',b,(S.ring.src==='helm'
+    ? 'Room for foam you will fit inside the helmet. It comes off the inside of the ring.'
+    : 'Room for foam or a liner. It is added round the outside of the head.')
+    +' The hair or liner allowance under Head is already part of the head, so do not count the same padding twice.');
   var rb3=h('div','rowbtn',b);
-  btn(rb3,S.ring.show?'Hide ring':'Show ring',function(){ S.ring.show=!S.ring.show; if(S.ring.show) buildRing(true); else clearRing(); buildUI(); },'sm');
-  btn(rb3,'Next contour',function(){ var n=ringInfo?ringInfo.loops:1; S.ring.loop=((ringInfo?ringInfo.pick:0)+1)%Math.max(1,n); previewRing(); },'sm');
+  btn(rb3,S.ring.show?'Hide ring':'Show ring',function(){ S.ring.show=!S.ring.show; if(S.ring.show) buildRing(true); else clearRing(); persist(); buildUI(); },'sm');
   btn(rb3,'Save ring',function(){ exportMesh('ring'); },'primary');
   var ringBox=h('div',null,b); ringBox.id='ringBox';
   renderRingReadout();
-
-  /* ---- seal gasket ---- */
-  if(S.fit.mode==='seal'){
-    b=group('Seal gasket');
-    h('div','hint',b,'The mask answer to a test ring. A loop drawn on your face rather than sliced flat through it, so it climbs the nose bridge and drops under the chin. Print it, hold it on, and see where it lifts.');
-    seg(b,[['shape','A shape I set'],['rim','The mask’s own edge']],function(){return S.seal.src;},function(v){
-      S.seal.src=v; persist(); previewSeal(); buildUI();
-    });
-    if(S.seal.src==='rim'){
-      h('div','hint',b,'Takes the open edge of the loaded mask and lays it onto your face, so what you print is the shape of the mask itself. Needs a mask with an open rim: a sealed solid has no edge to find.');
-      if(sealInfo) readout(b,[['Rim sits off the face', fmtLen(sealInfo.mean)],
-                              ['Rim reaching the face', Math.round(sealInfo.covered*100)+'%']]);
-      else h('div','note',b, rimWhy || 'Load a mask first.');
-    } else {
-      addSlider(b,{label:'Centre height',unit:'mm',min:-160,max:100,step:0.5,get:function(){return S.seal.y;},set:function(v){S.seal.y=v;},on:previewSeal});
-      addSlider(b,{label:'Across the face',unit:'mm',min:40,max:220,step:1,get:function(){return S.seal.wide;},set:function(v){S.seal.wide=v;},on:previewSeal});
-      addSlider(b,{label:'Top to bottom',unit:'mm',min:40,max:220,step:1,get:function(){return S.seal.tall;},set:function(v){S.seal.tall=v;},on:previewSeal});
-    }
-    addSlider(b,{label:'Gasket thickness',unit:'mm',min:0.6,max:10,step:0.2,get:function(){return S.seal.wall;},set:function(v){S.seal.wall=v;},on:previewSeal});
-    addSlider(b,{label:'Gasket width',unit:'mm',min:2,max:30,step:0.5,get:function(){return S.seal.band;},set:function(v){S.seal.band=v;},on:previewSeal});
-    addSlider(b,{label:'Stand off the skin',unit:'mm',min:-4,max:20,step:0.2,get:function(){return S.seal.stand;},set:function(v){S.seal.stand=v;},on:previewSeal});
-    var rb5=h('div','rowbtn',b);
-    btn(rb5,S.seal.show?'Hide gasket':'Show gasket',function(){ S.seal.show=!S.seal.show; previewSeal(); buildUI(); },'sm');
-    btn(rb5,'Save gasket',function(){ exportMesh('seal'); },'primary');
-  }
 
   /* ---- export ---- */
   b=group('Save files');
@@ -2134,9 +2565,43 @@ function buildUI(){
     ? 'Measurements alone is a small file of the numbers you have typed. Head and helmet puts the loaded mesh in as well, which is large but carries the helmet and exactly where you placed it. A head scan is never included either way.'
     : 'A small JSON file of everything you have typed, for carrying a head between machines. Load a helmet and you can send that along with it.');
 }
+function buildSealGroup(){
+  var b=group('Seal gasket');
+  h('div','hint',b,'The mask answer to a test ring. A loop drawn on your face rather than sliced flat through it, so it climbs the nose bridge and drops under the chin. Print it, hold it on, and see where it lifts.');
+  seg(b,[['shape','A shape I set'],['rim','The mask’s own edge']],function(){return S.seal.src;},function(v){
+    S.seal.src=v; persist(); previewSeal(); buildUI();
+  });
+  var sealOn=function(){ previewSeal(); persist(); };
+  if(S.seal.src==='rim'){
+    h('div','hint',b,'Takes the open edge of the loaded mask and lays it onto your face, so what you print is the shape of the mask itself. Needs a mask with an open rim: a sealed solid has no edge to find.');
+    if(sealInfo) readout(b,[['Rim sits off the face', fmtLen(sealInfo.mean)],
+                            ['Rim reaching the face', Math.round(sealInfo.covered*100)+'%']]);
+    else h('div','note',b, rimWhy || 'Load a mask first.');
+  } else {
+    addSlider(b,{label:'Centre height, above the brow',unit:'mm',min:-160,max:100,step:0.5,get:function(){return S.seal.y;},set:function(v){S.seal.y=v;},on:sealOn});
+    addSlider(b,{label:'Across the face',unit:'mm',min:40,max:220,step:1,get:function(){return S.seal.wide;},set:function(v){S.seal.wide=v;},on:sealOn});
+    addSlider(b,{label:'Top to bottom',unit:'mm',min:40,max:220,step:1,get:function(){return S.seal.tall;},set:function(v){S.seal.tall=v;},on:sealOn});
+  }
+  addSlider(b,{label:'Gasket thickness',unit:'mm',min:0.6,max:10,step:0.2,get:function(){return S.seal.wall;},set:function(v){S.seal.wall=v;},on:sealOn});
+  addSlider(b,{label:'Gasket width',unit:'mm',min:2,max:30,step:0.5,get:function(){return S.seal.band;},set:function(v){S.seal.band=v;},on:sealOn});
+  addSlider(b,{label:'Stand off the skin',unit:'mm',min:-4,max:20,step:0.2,get:function(){return S.seal.stand;},set:function(v){S.seal.stand=v;},on:sealOn});
+  /* Says what is on screen. After a gasket failed to build, this used to read
+     Hide gasket over an empty scene. */
+  var shown=S.seal.show && !!sealMesh;
+  var rb5=h('div','rowbtn',b);
+  btn(rb5,shown?'Hide gasket':'Show gasket',function(){
+    S.seal.show=!shown; previewSeal(); persist(); buildUI();
+    if(S.seal.show && !sealMesh) toast(S.seal.src==='rim' ? (rimWhy||'The gasket could not be made from this mask') : 'The gasket could not be drawn here');
+  },'sm');
+  btn(rb5,'Save gasket',function(){ exportMesh('seal'); },'primary');
+}
+/* Plain words for the width-to-length ratio. 75 and 81 are the usual lines
+   between a long head, an average one and a round one. */
+function shapeWord(k){ var pc=Math.round(k*100); return (pc<75?'long':(pc<=81?'oval':'round'))+', '+pc+'%'; }
 function hatSize(c){
-  var inch=c/25.4/Math.PI;
-  return (Math.round(inch*8)/8).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+'  ('+(c/10).toFixed(1)+' cm)';
+  var e=Math.round(c/25.4/Math.PI*8), w=Math.floor(e/8), r=e%8;
+  var fr=['','1/8','1/4','3/8','1/2','5/8','3/4','7/8'][r];
+  return w+(fr?' '+fr:'')+' US, '+Math.round(c/10)+' EU';
 }
 /* Its own function so a unit switch can redraw it. It used to be built inline
    during buildUI, and buildUI is deliberately not called when units change,
@@ -2146,86 +2611,131 @@ function renderHeadStats(){
   var box=document.getElementById('headStats'); if(!box) return;
   box.innerHTML='';
   var P=headParams();
-  readout(box,[['Hat size (US)',hatSize(S.head.C)],
-               ['Shape index',(P.W/P.L*100).toFixed(0)+' w/l'],
+  var spans = S.units==='in' ? (P.L/25.4).toFixed(2)+' × '+(P.W/25.4).toFixed(2)+' in'
+                             : Math.round(P.L)+' × '+Math.round(P.W)+' mm';
+  readout(box,[['Hat size',hatSize(S.head.C)],
+               ['Width to length',shapeWord(P.W/P.L)],
+               ['Spans as drawn',spans],
                ['Model height',fmtLen(P.Hc+P.Hf+P.neck,0)]]);
+  /* The spans are fitted to the circumference, so they move when it does. Far
+     from what you measured usually means one of the three was misread. */
+  if(Math.abs(P.L-S.head.L)>6 || Math.abs(P.W-S.head.W)>6)
+    h('div','note',box,'The spans are drawn a little different from what you typed so that the head matches your circumference. A big gap usually means one of the three measurements slipped.');
 }
 function renderFitReadout(){
   var box=document.getElementById('fitBox'); if(!box) return;
   box.innerHTML='';
   if(!fitStats){
-    h('div','note',box, S.fit.mode==='seal'
+    h('div','note',box, (S.fit.mode==='seal'
       ? 'Place the mask, then analyse to see where it is actually touching you.'
-      : 'Place the helmet, then analyse to paint clearance onto the head.');
+      : 'Place the helmet, then analyse to paint the room around your head onto it.')
+      +' After that the paint keeps up as you move things.');
     return;
   }
-  var rows;
+  var rows, pct=function(v,of){ return of ? (v/of*100).toFixed(0)+'%' : '0%'; };
   if(fitStats.mode==='seal'){
-    var touched=fitStats.touched;
     var inBand = fitStats.seal + fitStats.hot + fitStats.margin + fitStats.open;
-    var pct = function(v){ return inBand ? (v/inBand*100).toFixed(0)+'%' : '0%'; };
     rows = inBand
-      ? [['Sealing', pct(fitStats.seal)],
-         ['Pressing too hard', pct(fitStats.hot)],
-         ['Barely touching', pct(fitStats.margin)],
-         ['Open', pct(fitStats.open)],
+      ? [['Sealing', pct(fitStats.seal,inBand)],
+         ['Pressing too hard', pct(fitStats.hot,inBand)],
+         ['Nearly touching', pct(fitStats.margin,inBand)],
+         ['Open', pct(fitStats.open,inBand)],
          ['Deepest press', fmtLen(fitStats.deepest)],
          ['Widest gap in the seal', fmtLen(fitStats.worstGap)],
          /* The percentages above are shares of this, not of your whole face, and
             the count moves a great deal as the mask moves. Without it on screen
             two readings are not comparable and it is not obvious why. */
-         ['Measured within', fmtLen(fitStats.band)+', '+inBand+' points']]
-      : [['Seal', 'the mask is nowhere near your face']];
+         ['Counted as the seal', 'within '+fmtLen(fitStats.band,0)+', '+inBand+' spots']]
+      : [['Seal', 'nowhere near your face']];
   } else {
-    rows=[['Tightest gap', fitStats.pen? 'interference' : fmtLen(fitStats.min)],
-          ['Average gap', fmtLen(fitStats.avg)],
-          ['Head covered', (fitStats.cov*100).toFixed(0)+'%'],
-          ['Interference', (fitStats.hit*100).toFixed(1)+'%']];
+    rows=[];
+    if(fitStats.pen) rows.push([fitStats.deepHit<0.1?'Touching you':'Goes through you', (fitStats.deepHit<0.1?'just':fmtLen(fitStats.deepHit))+(fitStats.hitWhere?', '+fitStats.hitWhere:'')]);
+    else rows.push(['Tightest gap', fmtLen(fitStats.min)+(fitStats.minWhere?', '+fitStats.minWhere:'')]);
+    rows.push(['Average gap', fmtLen(fitStats.avg)]);
+    rows.push(['Head under the helmet', (fitStats.cov*100).toFixed(0)+'%']);
+    if(fitStats.pen) rows.push(['Head it goes through', (fitStats.hit*100).toFixed(1)+'%']);
   }
   (fitStats.probes||[]).forEach(function(p){ rows.push([p[0], p[1]]); });
-  readout(box,rows);
+  var dl=readout(box,rows);
+  if(fitStats.pen) dl.children[1].classList.add('hot');
+  if(S.head.src==='file') h('div','note',box,'Spot readings at named places need the built head. A scan has no landmarks to aim them at.');
+  else if(fitStats.mode==='seal' && !S.head.face) h('div','note',box,'Spot readings at the nose, cheeks and chin need Nose and chin switched on under Head.');
 }
 function renderRingReadout(){
   var box=document.getElementById('ringBox'); if(!box) return;
   box.innerHTML='';
-  if(!ringInfo){ h('div','note',box,'Pick a height to slice.'); return; }
+  if(!ringInfo){ h('div','note',box, S.ring.src==='head' ? 'The head does not reach this height.' : 'Nothing to slice at this height. Move it up into the helmet.'); return; }
   function signed(v){ return (v>=0?'+':'')+fmtLen(v,1); }
-  var rows=[['Ring inside length', fmtLen(ringInfo.perim,0)]];
+  var rows=[];
   /* A ring from the helmet is judged against the head at its own height. A
      ring from the head is a check on the head model itself, which only the
      tape can settle, and the tape was taken at the brow. */
   if(S.ring.src==='helm'){
-    if(ringInfo.head){ rows.push(['Head at this height', fmtLen(ringInfo.head,0)]);
-                       /* Offsetting a convex outline by d adds 2πd to its length, so
-                          this is the average gap, which is what people picture. */
-                       var room=ringInfo.perim-ringInfo.head;
-                       rows.push(['Room around', signed(room)+', about '+fmtLen(room/TAU,1)+' all round']); }
-    else rows.push(['Head at this height','none']);
-  } else if(Math.abs(S.ring.y)<=2){
-    rows.push(['Against your '+fmtLen(S.head.C,0), signed(ringInfo.perim-S.head.C)]);
+    if(ringInfo.open) h('div','note warn',box,'The helmet does not go all the way round at this height, usually because of a face or ear opening, so a ring here would not close. Try higher up.');
+    else if(ringInfo.head){
+      rows.push(['Tightest', ringInfo.through
+        ? 'into you '+fmtLen(ringInfo.depth)+(ringInfo.where?', '+ringInfo.where:'')
+        : fmtLen(ringInfo.tight)+(ringInfo.where?', '+ringInfo.where:'')]);
+      /* Offsetting a convex outline by d adds 2πd to its length, so this is
+         the average gap, which is what people picture. */
+      rows.push(['Average gap', fmtLen((ringInfo.perim-ringInfo.head)/TAU)]);
+    }
+    rows.push(['Ring inside length', fmtLen(ringInfo.perim,0)]);
+    rows.push(['Head at this height', ringInfo.head ? fmtLen(ringInfo.head,0) : 'none']);
+  } else {
+    rows.push(['Ring inside length', fmtLen(ringInfo.perim,0)]);
+    if(Math.abs(S.ring.y)<=2) rows.push(['Against your '+fmtLen(S.head.C,0), signed(ringInfo.perim-S.head.C)]);
   }
-  rows.push(['Contours at this height', String(ringInfo.loops)+' (using #'+(ringInfo.pick+1)+')']);
-  readout(box,rows);
+  if(ringInfo.loops>1) rows.push(['Outlines at this height', ringInfo.loops+', using no. '+(ringInfo.pick+1)]);
+  var dl=readout(box,rows);
+  if(ringInfo.through) dl.children[1].classList.add('hot');
+  if(ringInfo.loops>1) btn(h('div','rowbtn',box),'Use the next outline',function(){
+    S.ring.loop=(ringInfo.pick+1)%ringInfo.loops; previewRing(); persist(); },'sm');
   if(S.ring.src==='head' && Math.abs(S.ring.y)>2)
     h('div','note',box,'Your tape measurement is at 0 mm, the brow. Slice there to check this head against it.');
 }
 
 /* ============================ actions ============================ */
 var rebuildT=null;
-function onHead(){ renderHeadStats(); if(rebuildT) cancelAnimationFrame(rebuildT);
+/* Changing a measurement of a head opened from a link makes it yours: it is
+   saved from then on, and the link comes off the address so a reload shows
+   what you have now rather than the original. */
+function adoptHead(){
+  if(!linkOpen) return;
+  linkOpen=false; clearLink();
+  toast('Changed, so this head is now the one saved in this browser.',3600);
+}
+function onHead(){ adoptHead(); renderHeadStats(); if(rebuildT) cancelAnimationFrame(rebuildT);
   rebuildT=requestAnimationFrame(function(){ rebuildHead(); previewRing(); previewSeal(); persist(); refreshHud(); }); }
 function onShell(){ if(rebuildT) cancelAnimationFrame(rebuildT);
   rebuildT=requestAnimationFrame(function(){ rebuildShell(); previewRing(); persist(); }); }
-function onHelm(){ applyHelmTransform(); persist(); previewRing(); }
+function onHelm(){ applyHelmTransform(); persist(); previewRing(); refreshHud(); }
 function previewRing(){ if(S.ring.show) buildRing(true); else ringContour(); }
 function centreHelmet(){
   if(!helmetMesh||!headMesh) return;
   setHelmMatrix(0,0,0); helmetGroup.updateMatrixWorld(true);
-  var bb=new T.Box3().setFromObject(helmetGroup);
-  var P=headMesh.geometry.userData.P;
-  S.helm.px = -(bb.min.x+bb.max.x)/2;
-  S.helm.pz = -(bb.min.z+bb.max.z)/2;
-  S.helm.py = (P.Hc+P.hair+S.helm.pad+S.helm.thick) - bb.max.y;
+  var bb=new T.Box3().setFromObject(helmetMesh);
+  var P=headMesh.geometry.userData.P, top=P.Hc+P.hair;
+  /* The generated shell is built round the head already, so its centre is
+     where it was made. Centring its bounding box instead pushed it 7 mm
+     forward, because a head is longer behind the brow than in front of it,
+     and the first analysis showed a 3 mm gap at the back of a 10 mm shell. */
+  if(S.helm.src==='shell'){ S.helm.px=0; S.helm.py=0; S.helm.pz=0; }
+  else {
+    S.helm.px = -(bb.min.x+bb.max.x)/2;
+    S.helm.pz = -(bb.min.z+bb.max.z)/2;
+    S.helm.py = (top+S.helm.pad+S.helm.thick) - bb.max.y;
+  }
+  if(S.helm.src==='file'){
+    /* A crest, a fin or a mohawk is the highest point of plenty of helmets, and
+       lining that up with the crown sat the shell down inside the head. This
+       looks up the middle for the underside of the dome instead, and leaves
+       10 mm under it, about what a comfort liner takes. */
+    setHelmMatrix(S.helm.px,0,S.helm.pz); helmetGroup.updateMatrixWorld(true);
+    var ac=new Accel(worldTris(helmetMesh)), r=[0,0,0,0];
+    var hit=ac.ray(0, bb.min.y-5, 0, 0,1,0, bb.max.y-bb.min.y+10, r);
+    if(hit) S.helm.py = (top+10) - (bb.min.y-5+r[0]);
+  }
   onHelm(); buildUI();
 }
 /* ------------------------------------------------------------- sharing
@@ -2297,7 +2807,7 @@ function shareLink(){
 }
 function copyShareLink(){
   var url = shareLink();
-  function done(){ toast('Link copied, it carries your head and nothing else'); }
+  function done(){ toast('Link copied. It holds these measurements and the name, nothing else.'); }
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(url).then(done, function(){ fallback(); });
   } else fallback();
@@ -2319,6 +2829,8 @@ function copyShareLink(){
 function applySharedHead(){
   var hit = decodeHead((location.hash||'').replace(/^#/,''));
   if(!hit) return false;
+  if(!linkOpen){ ownHead=JSON.parse(JSON.stringify(S.head)); ownName=S.name; }
+  linkOpen=true;
   if(hit._name !== undefined){ S.name = hit._name; delete hit._name; }
   Object.assign(S.head, hit);
   S.head.src='measure'; delete S.head.fileName;
@@ -2379,6 +2891,7 @@ function importSettings(file){
     try{ o=JSON.parse(fr.result); }catch(e){ toast('That is not a readable file'); return; }
     if(!o || o.app!=='headfit' || !o.state){ toast('That is not a Headfit measurements file'); return; }
     var st=o.state;
+    linkOpen=false; clearLink(); asks.head=null; asks.helm=null;
 
     /* Restored by the same whitelist the stored state uses, so a hand edited or
        older file cannot push unknown keys into the model. */
@@ -2419,7 +2932,7 @@ function importSettings(file){
        the placement that is the whole point of sending the helmet along. */
     applyHelmTransform();
     if(!gotMesh) centreHelmet();
-    clearMap(); fitStats=null;
+    clearFit();
     buildUI(); previewRing(); previewSeal(); refreshHud(); renderFitReadout();
     toast((gotMesh ? 'Head and helmet loaded' : 'Measurements loaded')
       +(o.version && o.version!==APP_VERSION ? ', saved by v'+o.version : ''));
@@ -2446,36 +2959,96 @@ function loadFile(file,which){
       if(!pos.length){ toast('No triangles found in that file'); busy(false); return; }
       var g=geomFromPositions(pos);
       var bb=g.boundingBox, dim=Math.max(bb.max.x-bb.min.x, bb.max.y-bb.min.y, bb.max.z-bb.min.z);
-      if(dim<3){ g.scale(1000,1000,1000); g.computeBoundingBox(); dim*=1000; toast('Scaled from metres'); }
+      var scaled=false;
+      if(dim<3){ g.scale(1000,1000,1000); g.computeBoundingBox(); dim*=1000; scaled=true; }
+      asks[which]=null;
       if(which==='head'){
         if(headMesh){ scene.remove(headMesh); headMesh.geometry.dispose(); }
         headMesh=new T.Mesh(g,matHead); scene.add(headMesh);
         var col=new Float32Array(g.attributes.position.count*3); col.fill(1);
         g.setAttribute('color',new T.Float32BufferAttribute(col,3));
         g.userData.P=headParams();
+        /* Scans come in wherever the scanner put the origin. Centred under the
+           crown height you gave, so a helmet has something to sit on. */
+        seatScan(g);
         headTris=trisFromGeom(g,null);
         S.head.src='file'; S.head.fileName=file.name;
         markDirty();
       } else {
+        S.helm.zup=false;
         setHelmetGeometry(g, file.name);
         centreHelmet();
+        asks.helm={text:'Standing the right way up? Files from CAD and from slicers are often saved lying on their back.',
+          btns:[['Stand it upright',function(){ S.helm.zup=true; centreHelmet(); }],['It is upright',function(){}]]};
       }
-      toast(file.name+' — '+Math.round(dim)+' mm across');
-      buildUI(); refreshHud();
+      /* A helmet is 250 to 350 mm across and a head about 200. Something a
+         tenth of that was almost certainly saved in centimetres, and something
+         about a twenty-fifth in inches. Asked rather than fixed, because a
+         small part on purpose is possible, and before there was no way to
+         rescue the file at all. */
+      if(!scaled && dim>=6 && dim<60){
+        var cm=dim>=15, what=which==='head'?'a head':'a helmet';
+        var up=function(k){ return function(){ rescaleLoaded(which,k); }; };
+        var prev=asks[which];
+        asks[which]={text:'This is '+Math.round(dim)+' across, which is small for '+what+' in millimetres. Was it saved in other units?',
+          btns: cm ? [['Centimetres, make it 10×',up(10)],['Inches, make it 25.4×',up(25.4)],['It is right',function(){ asks[which]=prev; }]]
+                   : [['Inches, make it 25.4×',up(25.4)],['Centimetres, make it 10×',up(10)],['It is right',function(){ asks[which]=prev; }]]};
+        var keep=asks[which].btns;
+        keep[0][1]=(function(f){ return function(){ f(); asks[which]=prev; }; })(keep[0][1]);
+        keep[1][1]=(function(f){ return function(){ f(); asks[which]=prev; }; })(keep[1][1]);
+      }
+      toast(file.name+', '+Math.round(dim)+' mm across'+(scaled?', scaled up from metres':''));
+      buildUI(); refreshHud(); persist();
     }catch(e){ toast('Could not read that file'); }
     busy(false);
   };
   fr.onerror=function(){ toast('Could not read that file'); busy(false); };
   if(isOBJ) fr.readAsText(file); else fr.readAsArrayBuffer(file);
 }
+/* A loaded file turned or rescaled after the fact. */
+function seatScan(g){
+  g.computeBoundingBox();
+  var bb=g.boundingBox, P=headParams();
+  g.translate(-(bb.min.x+bb.max.x)/2, (P.Hc+P.hair)-bb.max.y, -(bb.min.z+bb.max.z)/2);
+  g.computeBoundingBox(); g.computeBoundingSphere();
+}
+function turnScan(ax){
+  if(!headMesh || S.head.src!=='file') return;
+  var g=headMesh.geometry;
+  if(ax==='x') g.rotateX(-Math.PI/2); else g.rotateY(Math.PI/2);
+  seatScan(g);
+  headTris=trisFromGeom(g,null);
+  markDirty(); previewRing(); previewSeal();
+}
+function rescaleLoaded(which,k){
+  if(which==='head'){
+    if(!headMesh) return;
+    headMesh.geometry.scale(k,k,k); seatScan(headMesh.geometry);
+    headTris=trisFromGeom(headMesh.geometry,null);
+    markDirty(); previewRing(); previewSeal();
+  } else {
+    if(!helmetMesh) return;
+    helmetMesh.geometry.scale(k,k,k);
+    helmetMesh.geometry.computeBoundingBox(); helmetMesh.geometry.computeBoundingSphere();
+    helmetMesh.geometry.boundingBox.getCenter(helmCentre);
+    centreHelmet();
+  }
+  toast('Scaled up '+k+' times');
+}
 function exportMesh(what){
   var tris=null, name='headfit';
   var who=slugName(); who = who ? who+'-' : '';
-  if(what==='head'){ if(!headMesh) return; tris=trisFromGeom(headMesh.geometry,null); name=who+'head-'+Math.round(S.head.C)+'mm'; }
-  else if(what==='helm'){ if(!helmetMesh) return; helmetGroup.updateMatrixWorld(true);
+  /* Each refusal says why. These used to do nothing at all, which on a save
+     button reads as the page being broken. */
+  if(what==='head'){ if(!headMesh){ toast('There is no head to save yet'); return; } tris=trisFromGeom(headMesh.geometry,null); name=who+'head-'+Math.round(S.head.C)+'mm'; }
+  else if(what==='helm'){ if(!helmetMesh){ toast('There is no helmet to save'); return; } helmetGroup.updateMatrixWorld(true);
     tris=trisFromGeom(helmetMesh.geometry, helmetMesh.matrixWorld); name=who+'helmet-placed'; }
-  else if(what==='seal'){ var gs=buildSeal(S.seal.show); if(!gs) return; tris=trisFromGeom(gs,null); name=who+'seal-'+Math.round(S.seal.y)+'mm'; }
-  else { var g=buildRing(S.ring.show); if(!g) return; tris=trisFromGeom(g,null); name=who+'ring-'+Math.round(S.ring.y)+'mm'; }
+  else if(what==='seal'){ var gs=buildSeal(S.seal.show);
+    if(!gs){ toast(S.seal.src==='rim' ? (rimWhy||'The gasket could not be made from this mask') : 'The gasket could not be made here'); return; }
+    tris=trisFromGeom(gs,null); name=who+'seal-'+Math.round(S.seal.y)+'mm'; }
+  else { var g=buildRing(S.ring.show);
+    if(!g){ toast(S.ring.src==='head' ? 'The head does not reach this height. Move the ring height.' : 'The helmet does not reach this height. Move the ring up into it.'); return; }
+    tris=trisFromGeom(g,null); name=who+'ring-'+Math.round(S.ring.y)+'mm'; }
   if(S.zup!==false){
     var mn=1e30;
     for(var i=0;i<tris.length;i+=3){ var y=tris[i+1], z=tris[i+2], nz=y; if(nz<mn) mn=nz; }
@@ -2483,14 +3056,22 @@ function exportMesh(what){
       tris[j+1]=-z2; tris[j+2]=y2-mn; }
   }
   saveZip(name, name+'.stl', binarySTL(tris));
+  toast('Saved '+name+'.zip');
 }
 function refreshHud(){
   var hud=document.getElementById('hud'); hud.innerHTML='';
-  var P=headParams();
   function pill(label,val){ var p=h('div','pill',hud); h('em',null,p,label); h('span',null,p,val); }
   if(S.name) pill('who', S.name);
   pill('head', fmtLen(S.head.C,0)+' around');
-  if(fitStats) pill('fit', fitStats.pen? 'interference' : fmtLen(fitStats.min)+' tightest');
+  /* Per-axis scale is easy to set and forget, and nothing on screen said it
+     was on once the panel was closed. */
+  var sc=scaleText(); if(sc) pill('scale', sc);
+  if(fitStats){
+    if(fitStats.mode==='seal'){
+      var ib=fitStats.seal+fitStats.hot+fitStats.margin+fitStats.open;
+      pill('seal', ib ? Math.round(fitStats.seal/ib*100)+'% sealing' : 'not touching');
+    } else pill('fit', fitStats.pen ? (fitStats.deepHit<0.1 ? 'touching' : 'through, '+fmtLen(fitStats.deepHit)+' deep') : fmtLen(fitStats.min)+' tightest');
+  }
   if(S.sec.on) pill('cut', fmtLen(S.sec.pos));
 }
 
@@ -2505,6 +3086,7 @@ document.getElementById('units').addEventListener('click',function(e){
   S.units=b.dataset.u; persist();
   Array.prototype.forEach.call(this.children,function(c){ c.setAttribute('aria-pressed',String(c===b)); });
   fields.forEach(function(f){ f(); }); renderHeadStats(); renderFitReadout(); renderRingReadout(); refreshHud(); scheduleSection();
+  buildUI();
 });
 /* Theme is written onto the root element rather than left to the operating
    system, so this page opens the same way the rest of the site does whatever
@@ -2522,6 +3104,8 @@ function applyTheme(){
 document.getElementById('theme').addEventListener('click',function(e){
   var b=e.target.closest('button'); if(!b) return;
   S.theme=b.dataset.t; persist(); applyTheme();
+  /* The paint takes its colours from the theme's tokens. */
+  if(fitStats) analyze(true);
 });
 applyTheme();
 document.getElementById('ver').textContent='v'+APP_VERSION;
@@ -2563,7 +3147,10 @@ function backToMine(){
 }
 
 function resetAll(){
-  clearLink();
+  /* Undoable, like everything else. It goes on the stack before anything is
+     touched, and the stored copy is only rewritten if you do undo it. */
+  hist.push(snapState()); syncUndo();
+  clearLink(); linkOpen=false; asks.head=null; asks.helm=null;
   var keep = { units:S.units, theme:S.theme };
   Object.keys(DEFAULTS).forEach(function(k){
     var v = DEFAULTS[k];
@@ -2571,7 +3158,7 @@ function resetAll(){
   });
   S.units = keep.units; S.theme = keep.theme;
 
-  clearMap(); fitStats=null;
+  clearFit();
   try{ localStorage.removeItem('headfit.v1'); }catch(e){}
 
   rebuildHead();
@@ -2584,8 +3171,31 @@ function resetAll(){
   refreshHud();
   renderFitReadout();
   document.getElementById('inspect').hidden = true;
-  toast('Back to a first visit');
+  lastSnap=snapState();
+  toast('Back to a first visit. Undo brings it all back.',3600);
 }
+/* Only the numbers can come back. A file that has since been replaced or
+   dropped is not kept in memory, so undoing past a load keeps what is loaded
+   now rather than pretending. */
+function undo(){
+  if(!hist.length){ toast('Nothing to undo'); return; }
+  var prev=JSON.parse(hist.pop());
+  var headWas=S.head.src, helmWas=S.helm.src;
+  restoring=true;
+  ['head','helm','fit','sec','ring','seal'].forEach(function(k){ if(prev[k] && typeof prev[k]==='object') S[k]=prev[k]; });
+  if(prev.zup!==undefined) S.zup=prev.zup;
+  S.name = typeof prev.name==='string' ? prev.name : '';
+  if(S.head.src==='file' && headWas!=='file'){ S.head.src='measure'; delete S.head.fileName; }
+  if(S.helm.src==='file' && helmWas!=='file'){ S.helm.src='shell'; delete S.helm.fileName; S.helm.zup=false; }
+  if(S.head.src==='measure') rebuildHead(); else rebuildShell();
+  if(helmWas==='file' && S.helm.src==='shell') rebuildShell();
+  applyHelmTransform();
+  buildUI(); previewRing(); previewSeal(); refreshHud(); scheduleSection();
+  persist();
+  restoring=false;
+  toast('Undone');
+}
+document.getElementById('btnUndo').addEventListener('click',undo);
 document.getElementById('btnReset').addEventListener('click',function(){ document.getElementById('confirmReset').showModal(); });
 document.getElementById('resetCancel').addEventListener('click',function(){ document.getElementById('confirmReset').close(); });
 document.getElementById('resetGo').addEventListener('click',function(){ document.getElementById('confirmReset').close(); resetAll(); });
@@ -2593,29 +3203,59 @@ document.getElementById('resetGo').addEventListener('click',function(){ document
 document.getElementById('btnHelp').addEventListener('click',function(){ document.getElementById('help').showModal(); });
 document.getElementById('helpClose').addEventListener('click',function(){ document.getElementById('help').close(); });
 document.getElementById('closeInspect').addEventListener('click',function(){ document.getElementById('inspect').hidden=true; });
+/* On a phone the slice drawing covers a good part of the model, so it folds
+   down to just the two readings. */
+document.getElementById('minInspect').addEventListener('click',function(){
+  var ins=document.getElementById('inspect'); ins.dataset.touched='1';
+  var m=ins.classList.toggle('min');
+  this.setAttribute('aria-expanded',String(!m)); this.innerHTML = m ? '+' : '&minus;';
+  if(!m) scheduleSection();
+});
 var dropEl=document.getElementById('drop');
 ['dragenter','dragover'].forEach(function(ev){ stage.addEventListener(ev,function(e){ e.preventDefault(); dropEl.classList.add('on'); }); });
 ['dragleave','drop'].forEach(function(ev){ stage.addEventListener(ev,function(e){ e.preventDefault(); dropEl.classList.remove('on'); }); });
 stage.addEventListener('drop',function(e){ var f=e.dataTransfer.files[0]; if(f) loadFile(f,'helm'); });
 window.addEventListener('keydown',function(e){
-  if(/input|select|textarea/i.test((e.target.tagName||''))) return;
-  var step=e.altKey?0.5:2, done=true;
-  if(e.key==='ArrowLeft'){ if(e.shiftKey) S.helm.rz+=step; else S.helm.px-=step; }
-  else if(e.key==='ArrowRight'){ if(e.shiftKey) S.helm.rz-=step; else S.helm.px+=step; }
-  else if(e.key==='ArrowUp'){ if(e.shiftKey) S.helm.rx-=step; else S.helm.pz-=step; }
-  else if(e.key==='ArrowDown'){ if(e.shiftKey) S.helm.rx+=step; else S.helm.pz+=step; }
-  else if(e.key===']'){ S.helm.py+=step; }
-  else if(e.key==='['){ S.helm.py-=step; }
-  else if(e.key==='?'){
+  var tg=e.target, tag=(tg.tagName||'').toLowerCase();
+  var typing = tag==='textarea' || tag==='select' || (tag==='input' && tg.type!=='range' && tg.type!=='checkbox');
+  if((e.ctrlKey||e.metaKey) && !e.altKey && (e.key==='z'||e.key==='Z')){
+    /* A text box keeps its own undo. */
+    if(typing || e.shiftKey) return;
+    e.preventDefault(); undo(); return;
+  }
+  /* Alt+Left is Back in most browsers, and Ctrl or Cmd with an arrow is the
+     system's, so neither is taken. Fine steps are what the number boxes are
+     for. */
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  var open=document.querySelector('dialog[open]');
+  if(e.key==='?'){
     /* Same key the main app uses. Help is where the measuring guide and the
        list of what changed live, so it deserves a way in that is not a hunt
        along the header. */
     var d=document.getElementById('help');
+    if(open && open!==d) return;
     if(d.open) d.close(); else d.showModal();
     e.preventDefault(); return;
   }
+  if(open || tag==='input' || tag==='select' || tag==='textarea') return;
+  /* The arrows count the way the sliders do: up is forward, towards the face,
+     which is Front / back going up. It used to be the other way round. */
+  var hm=S.helm, step=1, turn=2, done=true;
+  if(e.key==='ArrowLeft'){ if(e.shiftKey) hm.rz+=turn; else hm.px-=step; }
+  else if(e.key==='ArrowRight'){ if(e.shiftKey) hm.rz-=turn; else hm.px+=step; }
+  else if(e.key==='ArrowUp'){ if(e.shiftKey) hm.rx+=turn; else hm.pz+=step; }
+  else if(e.key==='ArrowDown'){ if(e.shiftKey) hm.rx-=turn; else hm.pz-=step; }
+  else if(e.key===']'){ hm.py+=step; }
+  else if(e.key==='['){ hm.py-=step; }
+  else if(e.key==='q'||e.key==='Q'){ hm.ry+=turn; }
+  else if(e.key==='e'||e.key==='E'){ hm.ry-=turn; }
   else done=false;
-  if(done){ e.preventDefault(); onHelm(); fields.forEach(function(f){ f(); }); }
+  if(done){
+    function wrap(a){ return ((a+180)%360+360)%360-180; }
+    hm.px=clamp(hm.px,-120,120); hm.py=clamp(hm.py,-150,150); hm.pz=clamp(hm.pz,-150,150);
+    hm.rx=wrap(hm.rx); hm.ry=wrap(hm.ry); hm.rz=wrap(hm.rz);
+    e.preventDefault(); onHelm(); fields.forEach(function(f){ f(); });
+  }
 });
 if(window.matchMedia) try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){ scheduleSection(); }); }catch(e){}
 
@@ -2631,15 +3271,17 @@ previewSeal();
 resize();
 viewPreset('iso');
 refreshHud();
-if(fromLink) toast('Opened a head from the link. Your own is untouched until you change something.', 5200);
+lastSnap=snapState(); syncUndo();
+if(fromLink) toast('Opened a head from the link. Yours stays saved until you change a measurement.', 5200);
+else if(lostFiles) toast('Loaded files are not kept between visits, so this is the built head and shell again. Load them again to carry on.', 5200);
 /* Pasting a link while already on the page changes the fragment and nothing
    else: the browser does not reload for a # alone, so without this the address
    bar would show one head and the screen another. */
 window.addEventListener('hashchange',function(){
   if(!applySharedHead()) return;
-  rebuildHead(); clearMap(); fitStats=null;
-  buildUI(); previewRing(); previewSeal(); refreshHud(); renderFitReadout();
-  toast('Opened a head from the link. Your own is untouched until you change something.', 5200);
+  rebuildHead(); clearFit();
+  buildUI(); previewRing(); previewSeal(); refreshHud();
+  toast('Opened a head from the link. Yours stays saved until you change a measurement.', 5200);
 });
 new ResizeObserver(resize).observe(stage);
 })();
