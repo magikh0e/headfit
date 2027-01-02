@@ -14,13 +14,13 @@ no account, and nothing you load ever leaves your browser.
 
 ### Watch it
 
-<a href="https://youtu.be/B8cpOXRhWRE"><img src="docs/reel-poster.webp" width="300"
+<a href="https://youtube.com/shorts/MIgW81ryPLI"><img src="docs/reel-poster.webp" width="300"
  alt="Headfit painting clearance onto a head"></a>
 
-Half a minute of it, from the second half of a reel that starts with
+About fifteen seconds of it, from the second half of a reel that starts with
 [Printery](https://github.com/magikh0e/Printery): a head built from tape
 measurements, a helmet put where you would wear it, and the clearance painted
-on, red where it bites. It plays on [YouTube](https://youtu.be/B8cpOXRhWRE) or on
+on, red where it bites. It plays on [YouTube](https://youtube.com/shorts/MIgW81ryPLI) or on
 [the site](https://printery.magikh0e.com/#reel). GitHub will not play a video
 stored in a repo, which is why this is a poster rather than a player.
 
